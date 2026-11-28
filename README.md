@@ -22,6 +22,8 @@ A guide is a block inside a post, so its discussion is its page: replies are com
 
 ![Reading mode](.github/screenshots/reading.png)
 
+![The library](.github/screenshots/library.png)
+
 ## Installation
 
 ```sh
