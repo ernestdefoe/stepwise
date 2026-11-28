@@ -1,8 +1,8 @@
 # Stepwise: working rules
 
-- **Commit straight to `main` and push. Never open a pull request on this repo.** Subjects are `feat:` / `fix:` / `docs:` / `chore:` (the release drafter bumps from them).
+- **Commit straight to `main` and push to `origin` (Forgejo). Never push to GitHub (the `github` remote is fetch-only) and never open a pull request.** Forgejo CI runs every check; only a green run pushes the commit to GitHub. Watch it with `fj wait` / `fj status`, never `gh run list`. Subjects are `feat:` / `fix:` / `docs:` / `chore:` (the release drafter bumps from them).
 - `js/dist` is committed and is what forums load: after any change under `js/src`, `npm run build` (from a fresh `npm ci`) and commit the bundle.
-- Publishing a release is Ernest's call, after the Command Center's OK.
+- Publishing a release is Ernest's call, after the Command Center's OK: publish the GitHub draft (it creates the tag). 1.0.0 = d7bdb40 (2026-11-28); support d/299, Discuss d/40546, Depot 186, KB 215.
 - Started 2026-11-28 as a COPY of the Recipes engine (ernestdefoe/recipes 1.3.2), not a fork with history: Recipes stays separate (Ernest). A trap fixed in one may need porting to the other by hand.
 
 ## Design rules that exist for a reason
