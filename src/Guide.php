@@ -85,76 +85,19 @@ final class Guide
 
     public static function parse(string $body): self
     {
-        $meta = ['title' => '', 'difficulty' => '', 'time' => '', 'cost' => '', 'yields' => '', 'image' => '', 'based-on' => ''];
-        $description = [];
-        $lists = ['before' => [], 'tools' => [], 'materials' => []];
-        $groups = [];
-        $state = 'head';
-        $seen = false;
-        $stepCount = 0;
+        $read = [
+            'meta' => ['title' => '', 'difficulty' => '', 'time' => '', 'cost' => '', 'yields' => '', 'image' => '', 'based-on' => ''],
+            'description' => [], 'lists' => ['before' => [], 'tools' => [], 'materials' => []], 'groups' => [],
+            'state' => 'head', 'seen' => false, 'steps' => 0,
+        ];
 
-        $lines = preg_split('/\R/u', str_replace("\0", '', $body)) ?: [];
-
-        foreach ($lines as $raw) {
-            $line = trim($raw);
-
-            if (preg_match('/^\[(\/?)('.implode('|', self::SECTIONS).')\]$/i', $line, $section)) {
-                $state = $section[1] === '/' ? 'text' : strtolower($section[2]);
-                continue;
-            }
-
-            if ($state === 'head') {
-                if ($line === '') {
-                    // A blank line ends the header, once there is one to end.
-                    if ($seen) {
-                        $state = 'text';
-                    }
-                    continue;
-                }
-
-                /*
-                 * A known key, or, once a header has begun, any key: a key from
-                 * a later version (`type:`) stays hidden instead of spilling into
-                 * the description. Requiring a header first keeps a guide that
-                 * simply opens with "Note: …" as text.
-                 */
-                if (preg_match('/^([a-z][a-z0-9-]{0,29})\s*:\s*(.*)$/i', $line, $kv)) {
-                    $key = strtolower($kv[1]);
-                    if (array_key_exists($key, $meta) || $seen) {
-                        $meta[$key] = trim($kv[2]);
-                        $seen = true;
-                        continue;
-                    }
-                }
-
-                $state = 'text';
-            }
-
-            if ($line === '') {
-                if ($state === 'text' && $description && end($description) !== '') {
-                    $description[] = '';
-                }
-                continue;
-            }
-
-            $line = self::clip($line, self::MAX_LINE);
-
-            if ($state === 'text') {
-                if (count($description) < self::MAX_ITEMS) {
-                    $description[] = $line;
-                }
-            } elseif ($state === 'steps') {
-                self::stepLine($groups, $stepCount, $line);
-            } elseif (count($lists[$state]) < self::MAX_ITEMS) {
-                $item = self::unbullet($line);
-                if ($item !== '') {
-                    $lists[$state][] = $item;
-                }
-            }
+        foreach (preg_split('/\R/u', str_replace("\0", '', $body)) ?: [] as $raw) {
+            self::line($read, trim($raw));
         }
 
         // A group nobody put a step in is a heading over nothing.
-        $groups = array_values(array_filter($groups, fn ($group) => $group['steps'] !== []));
+        $groups = array_values(array_filter($read['groups'], fn ($group) => $group['steps'] !== []));
+        $meta = $read['meta'];
 
         return new self(
             self::clip($meta['title'], self::MAX_TITLE),
@@ -164,12 +107,82 @@ final class Guide
             self::clip($meta['yields'], self::MAX_YIELDS),
             self::url($meta['image']),
             preg_match('/^\s*(\d{1,10})\s*$/', $meta['based-on'], $id) && (int) $id[1] > 0 ? (int) $id[1] : null,
-            trim(implode("\n", $description)),
-            $lists['before'],
-            $lists['tools'],
-            $lists['materials'],
+            trim(implode("\n", $read['description'])),
+            $read['lists']['before'],
+            $read['lists']['tools'],
+            $read['lists']['materials'],
             $groups,
         );
+    }
+
+    /**
+     * One line of the block, into whatever section it belongs to.
+     *
+     * @param array<string, mixed> $read
+     */
+    private static function line(array &$read, string $line): void
+    {
+        if (preg_match('/^\[(\/?)('.implode('|', self::SECTIONS).')\]$/i', $line, $section)) {
+            $read['state'] = $section[1] === '/' ? 'text' : strtolower($section[2]);
+
+            return;
+        }
+
+        if ($read['state'] === 'head' && self::header($read, $line)) {
+            return;
+        }
+
+        if ($line === '') {
+            // Paragraph breaks in the description; blank lines elsewhere mean nothing.
+            if ($read['state'] === 'text' && $read['description'] && end($read['description']) !== '') {
+                $read['description'][] = '';
+            }
+
+            return;
+        }
+
+        $line = self::clip($line, self::MAX_LINE);
+
+        if ($read['state'] === 'text') {
+            if (count($read['description']) < self::MAX_ITEMS) {
+                $read['description'][] = $line;
+            }
+        } elseif ($read['state'] === 'steps') {
+            self::stepLine($read['groups'], $read['steps'], $line);
+        } elseif (count($read['lists'][$read['state']]) < self::MAX_ITEMS && ($item = self::unbullet($line)) !== '') {
+            $read['lists'][$read['state']][] = $item;
+        }
+    }
+
+    /**
+     * The header: `key: value` lines up to the first blank line. A known key, or,
+     * once a header has begun, any key: a key from a later version (`type:`)
+     * stays hidden instead of spilling into the description. Requiring a header
+     * first keeps a guide that simply opens with "Note: …" as text.
+     *
+     * @param array<string, mixed> $read
+     * @return bool whether the line was the header's
+     */
+    private static function header(array &$read, string $line): bool
+    {
+        if ($line === '') {
+            if ($read['seen']) {
+                $read['state'] = 'text';
+            }
+
+            return true;
+        }
+
+        if (preg_match('/^([a-z][a-z0-9-]{0,29})\s*:\s*(.*)$/i', $line, $kv) && (array_key_exists(strtolower($kv[1]), $read['meta']) || $read['seen'])) {
+            $read['meta'][strtolower($kv[1])] = trim($kv[2]);
+            $read['seen'] = true;
+
+            return true;
+        }
+
+        $read['state'] = 'text';
+
+        return false;
     }
 
     /** Nothing a reader could use: no title and no steps. */

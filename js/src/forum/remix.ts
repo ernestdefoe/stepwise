@@ -1,6 +1,8 @@
 import app from 'flarum/forum/app';
 import { emptyDraft, serialize, type Draft } from '../common/source';
-import { NODE, openForm } from './node';
+import type Post from 'flarum/common/models/Post';
+import { ELEMENT, openForm } from './node';
+import { scribeEditorActive } from './scribe';
 
 /**
  * Remix: start a new discussion from a copy of this guide, marked as based on
@@ -64,46 +66,31 @@ export function fromCard(card: HTMLElement, postId: number): Draft {
 }
 
 /**
- * Put a guide into whichever editor the composer runs: Scribe and FoF Rich Text
- * are TipTap and get the guide as a node, so it is a card from the start; the
- * plain composer gets the [guide] text.
+ * The guide as the composer's opening text, in the form its editor reads:
+ * Scribe stores HTML, so the guide is its `<menu>` element (node.ts turns it into
+ * a card); the plain composer and FoF Rich Text read the [guide] block.
  */
-function insert(body: string): void {
-  const driver = (app.composer as any).editor;
-  const tiptap = driver?.editor;
-
-  if (tiptap?.schema?.nodes?.[NODE]) {
-    tiptap.chain().focus().insertContent({ type: NODE, attrs: { body } }).run();
-    return;
+function opening(body: string): string {
+  if (scribeEditorActive()) {
+    const element = document.createElement(ELEMENT);
+    element.textContent = body;
+    return element.outerHTML;
   }
 
-  const before = driver.getLastNChars(1);
-  driver.insertAtCursor((before && before !== '\n' ? '\n\n' : '') + `[guide]\n${body}\n[/guide]\n`, false);
+  return `[guide]\n${body}\n[/guide]\n`;
 }
 
-/** The composer's editor is built asynchronously (Scribe and Rich Text load a chunk first). */
-function whenEditorReady(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const started = Date.now();
-    const check = () => {
-      if ((app.composer as any).editor) return resolve();
-      if (Date.now() - started > 8000) return reject(new Error('composer did not open'));
-      window.setTimeout(check, 100);
-    };
-    check();
-  });
-}
-
-/** Opens the form with the copy; what the member keeps goes into a new discussion. */
-export default function remix(card: HTMLElement, post: any): void {
-  openForm(serialize(fromCard(card, Number(post.id()))), async (body) => {
-    try {
-      const sidebar = await flarum.reg.asyncModuleImport('flarum/forum/components/IndexSidebar');
-      await (sidebar.default || sidebar).prototype.newDiscussionAction.call({});
-      await whenEditorReady();
-      insert(body);
-    } catch {
-      /* The composer did not open (signed out meanwhile): nothing was lost but the copy. */
-    }
+/** Opens the form with the copy; what the member keeps starts a new discussion. */
+export default function remix(card: HTMLElement, post: Post): void {
+  openForm(serialize(fromCard(card, Number(post.id()))), (body) => {
+    flarum.reg
+      .asyncModuleImport('flarum/forum/components/DiscussionComposer')
+      .then((module: any) => {
+        app.composer.load(module.default || module, { user: app.session.user, originalContent: opening(body) });
+        app.composer.show();
+      })
+      .catch(() => {
+        app.alerts.show({ type: 'error' }, app.translator.trans('ernestdefoe-stepwise.forum.card.remix_failed'));
+      });
   });
 }

@@ -146,7 +146,6 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
 
   overview() {
     const d = this.draft;
-    const levels = ['', '1', '2', '3', '4'];
 
     return (
       <div className="Form">
@@ -167,39 +166,49 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
           />
         )}
         {this.photo('guide-cover', t('cover'), d.image, (v) => (d.image = v))}
-        <div className="GuideModal-row">
-          {this.field(
-            'guide-difficulty',
-            t('difficulty'),
-            <select
-              id="guide-difficulty"
-              className="FormControl"
-              value={d.difficulty}
-              onchange={(e: Event) => (d.difficulty = (e.target as HTMLSelectElement).value)}
-            >
-              {levels.map((level) => (
-                <option value={level}>
-                  {level ? extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.level_${level}`)) : t('difficulty_none')}
-                </option>
-              ))}
-            </select>
-          )}
-          {this.field(
-            'guide-time',
-            t('time'),
-            this.text('guide-time', d.time, (v) => (d.time = v), { placeholder: t('time_placeholder') }),
-            t('time_help')
-          )}
-          {this.field(
-            'guide-cost',
-            t('cost', { currency: app.forum.attribute<string>('stepwiseCurrency') || 'USD' }),
-            this.text('guide-cost', d.cost, (v) => (d.cost = v), { inputmode: 'decimal', placeholder: '0' })
-          )}
-        </div>
+        {this.facts()}
         {this.field(
           'guide-yields',
           t('yields'),
           this.text('guide-yields', d.yields, (v) => (d.yields = v), { maxlength: 200, placeholder: t('yields_placeholder') })
+        )}
+      </div>
+    );
+  }
+
+  /** Difficulty, total time and cost, side by side. */
+  facts() {
+    const d = this.draft;
+    const levels = ['', '1', '2', '3', '4'];
+
+    return (
+      <div className="GuideModal-row">
+        {this.field(
+          'guide-difficulty',
+          t('difficulty'),
+          <select
+            id="guide-difficulty"
+            className="FormControl"
+            value={d.difficulty}
+            onchange={(e: Event) => (d.difficulty = (e.target as HTMLSelectElement).value)}
+          >
+            {levels.map((level) => (
+              <option value={level}>
+                {level ? extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.level_${level}`)) : t('difficulty_none')}
+              </option>
+            ))}
+          </select>
+        )}
+        {this.field(
+          'guide-time',
+          t('time'),
+          this.text('guide-time', d.time, (v) => (d.time = v), { placeholder: t('time_placeholder') }),
+          t('time_help')
+        )}
+        {this.field(
+          'guide-cost',
+          t('cost', { currency: app.forum.attribute<string>('stepwiseCurrency') }),
+          this.text('guide-cost', d.cost, (v) => (d.cost = v), { inputmode: 'decimal', placeholder: '0' })
         )}
       </div>
     );
@@ -271,8 +280,6 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
   }
 
   step(group: GroupRow, step: StepRow, index: number, n: number) {
-    const others = this.groups.filter((g) => g !== group);
-
     return (
       <div className="GuideModal-step" key={step.key}>
         <span className="GuideModal-stepNumber" aria-hidden="true">
@@ -287,64 +294,86 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
           oninput={(e: InputEvent) => (step.text = (e.target as HTMLTextAreaElement).value)}
         />
         <div className="GuideModal-attach">
-          {step.notes.map((note, i) => (
-            <div className={`GuideModal-note GuideModal-note--${note.kind}`} key={note.key}>
-              <span className="GuideModal-noteKind">{t(`note_${note.kind}`)}</span>
-              {this.text(`guide-note-${note.key}`, note.text, (v) => (note.text = v), { 'aria-label': t(`note_${note.kind}`), maxlength: 500 })}
-              {this.iconButton('fas fa-xmark', t('remove'), () => step.notes.splice(i, 1))}
-            </div>
-          ))}
-          {step.images.map((image, i) => (
-            <div className="GuideModal-stepImage" key={image.key}>
-              {this.photo(
-                `guide-image-${image.key}`,
-                t('step_photo'),
-                image.text,
-                (v) => (image.text = v),
-                () => step.images.splice(i, 1)
-              )}
-            </div>
-          ))}
-          <div className="GuideModal-adds">
-            {(['tip', 'warning', 'note'] as NoteKind[]).map((kind) => (
-              <Button className="Button Button--text" icon="fas fa-plus" onclick={() => step.notes.push({ key: key(), kind, text: '' })}>
-                {t(`note_${kind}`)}
-              </Button>
-            ))}
-            <Button className="Button Button--text" icon="fas fa-camera" onclick={() => step.images.push({ key: key(), text: '' })}>
-              {t('step_photo')}
-            </Button>
-            <Button
-              className="Button Button--text"
-              icon="far fa-copy"
-              onclick={() => group.steps.splice(index + 1, 0, { ...this.newStep(), text: step.text })}
-            >
-              {t('duplicate')}
-            </Button>
-            {others.length ? (
-              <select
-                className="FormControl GuideModal-moveTo"
-                aria-label={t('move_to')}
-                onchange={(e: Event) => {
-                  const target = this.groups.find((g) => String(g.key) === (e.target as HTMLSelectElement).value);
-                  if (target) target.steps.push(...group.steps.splice(index, 1));
-                  if (!group.steps.length) group.steps.push(this.newStep());
-                }}
-              >
-                <option value="">{t('move_to')}</option>
-                {others.map((g) => (
-                  <option value={String(g.key)}>{g.title.trim() || t('group_placeholder', { n: this.groups.indexOf(g) + 1 })}</option>
-                ))}
-              </select>
-            ) : null}
-            {this.moveButtons(group.steps, index, t('step', { n }))}
-            {this.iconButton('fas fa-trash', t('remove_step'), () => {
-              group.steps.splice(index, 1);
-              if (!group.steps.length) group.steps.push(this.newStep());
-            })}
-          </div>
+          {this.attachments(step)}
+          {this.stepActions(group, step, index, n)}
         </div>
       </div>
+    );
+  }
+
+  /** A step's tips, warnings, notes and photos. */
+  attachments(step: StepRow) {
+    return [
+      step.notes.map((note, i) => (
+        <div className={`GuideModal-note GuideModal-note--${note.kind}`} key={note.key}>
+          <span className="GuideModal-noteKind">{t(`note_${note.kind}`)}</span>
+          {this.text(`guide-note-${note.key}`, note.text, (v) => (note.text = v), { 'aria-label': t(`note_${note.kind}`), maxlength: 500 })}
+          {this.iconButton('fas fa-xmark', t('remove'), () => step.notes.splice(i, 1))}
+        </div>
+      )),
+      step.images.map((image, i) => (
+        <div className="GuideModal-stepImage" key={image.key}>
+          {this.photo(
+            `guide-image-${image.key}`,
+            t('step_photo'),
+            image.text,
+            (v) => (image.text = v),
+            () => step.images.splice(i, 1)
+          )}
+        </div>
+      )),
+    ];
+  }
+
+  /** Add a tip, warning, note or photo; duplicate, move or delete the step. */
+  stepActions(group: GroupRow, step: StepRow, index: number, n: number) {
+    return (
+      <div className="GuideModal-adds">
+        {(['tip', 'warning', 'note'] as NoteKind[]).map((kind) => (
+          <Button className="Button Button--text" icon="fas fa-plus" onclick={() => step.notes.push({ key: key(), kind, text: '' })}>
+            {t(`note_${kind}`)}
+          </Button>
+        ))}
+        <Button className="Button Button--text" icon="fas fa-camera" onclick={() => step.images.push({ key: key(), text: '' })}>
+          {t('step_photo')}
+        </Button>
+        <Button
+          className="Button Button--text"
+          icon="far fa-copy"
+          onclick={() => group.steps.splice(index + 1, 0, { ...this.newStep(), text: step.text })}
+        >
+          {t('duplicate')}
+        </Button>
+        {this.moveTo(group, index)}
+        {this.moveButtons(group.steps, index, t('step', { n }))}
+        {this.iconButton('fas fa-trash', t('remove_step'), () => {
+          group.steps.splice(index, 1);
+          if (!group.steps.length) group.steps.push(this.newStep());
+        })}
+      </div>
+    );
+  }
+
+  /** Move the step to the end of another group. */
+  moveTo(group: GroupRow, index: number) {
+    const others = this.groups.filter((g) => g !== group);
+    if (!others.length) return null;
+
+    return (
+      <select
+        className="FormControl GuideModal-moveTo"
+        aria-label={t('move_to')}
+        onchange={(e: Event) => {
+          const target = this.groups.find((g) => String(g.key) === (e.target as HTMLSelectElement).value);
+          if (target) target.steps.push(...group.steps.splice(index, 1));
+          if (!group.steps.length) group.steps.push(this.newStep());
+        }}
+      >
+        <option value="">{t('move_to')}</option>
+        {others.map((g) => (
+          <option value={String(g.key)}>{g.title.trim() || t('group_placeholder', { n: this.groups.indexOf(g) + 1 })}</option>
+        ))}
+      </select>
     );
   }
 
@@ -403,8 +432,9 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
 
   upload(id: string, file: File, set: (value: string) => void) {
     // Mirrors Photos\PhotoValidator, to save a pointless upload; the server checks the bytes.
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) {
-      this.alertAttrs = { type: 'error', content: t('photo_invalid') };
+    const max = app.forum.attribute<number>('stepwisePhotoMaxMb');
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > max * 1024 * 1024) {
+      this.alertAttrs = { type: 'error', content: t('photo_invalid', { max }) };
       return;
     }
 

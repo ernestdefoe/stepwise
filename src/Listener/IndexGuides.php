@@ -11,7 +11,7 @@ use Flarum\Post\Event\Revised;
  * A post's guides are (re)indexed when it is written or edited.
  *
  * Hiding a post or a discussion changes nothing here: who may SEE a guide is
- * decided when it is read (GuideCard::scopeVisibleTo), so the index never has
+ * decided when it is read (Access\ScopeGuideCardVisibility), so the index never has
  * to agree with a permission.
  *
  * 🚨 Returns nothing, ever. Laravel's dispatcher stops at a listener that
@@ -29,8 +29,8 @@ class IndexGuides
         $post = $event->post;
         $xml = (string) $post->getParsedContentAttribute();
 
-        // A new post without a guide has no rows to replace: no query at all.
-        if ($event instanceof Posted && ! Blocks::has($xml)) {
+        // No guide before or after the save: no rows to replace, no query at all.
+        if (! Blocks::has($xml) && ($event instanceof Posted || ! Blocks::has($event->oldContent))) {
             return;
         }
 

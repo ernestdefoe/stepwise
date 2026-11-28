@@ -14,7 +14,6 @@ use Flarum\Database\AbstractModel;
  * @property int|null $user_id
  * @property int|null $post_id
  * @property Carbon $created_at
- * @property string|null $url  set by Photos::store() for the API response
  */
 class GuidePhoto extends AbstractModel
 {

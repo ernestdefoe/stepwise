@@ -8,10 +8,12 @@ use ErnestDefoe\Stepwise\GuideTerm;
 use Flarum\Filesystem\FilesystemManager;
 use Flarum\Foundation\Paths;
 use Flarum\Http\UrlGenerator;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Filesystem\Cloud;
 use Illuminate\Contracts\Filesystem\Factory;
 use Intervention\Image\ImageManager;
+use Psr\Http\Message\UploadedFileInterface;
 use RuntimeException;
 
 /**
@@ -35,8 +37,8 @@ class Photos
     /** Whether a guide may show an image from any web address (on by default). */
     public const ALLOW_URLS = 'ernestdefoe-stepwise.image_urls';
 
-    /** Wide enough for a cover on a retina screen; nothing a guide needs is bigger. */
-    private const MAX_SIDE = 1600;
+    /** The longest side a stored photo keeps, in pixels (1600 by default: a cover on a retina screen). */
+    public const MAX_SIDE = 'ernestdefoe-stepwise.photo_max_px';
 
     /** The shape of every name store() gives a photo. */
     private const NAME = '/^[0-9a-f]{32}\.webp$/D';
@@ -44,13 +46,28 @@ class Photos
     /** An unattached upload gets this long to end up in a saved post. */
     public const GRACE_HOURS = 24;
 
-    private Cloud $disk;
+    private ?Cloud $disk = null;
 
-    public function __construct(Factory $filesystems, private readonly ImageManager $images)
+    /*
+     * Nothing is resolved here: this class is built for every post save (Listener\CheckImages)
+     * and API resource, and most of those never touch a photo. The disk is made on first use.
+     */
+    public function __construct(
+        private readonly Factory $filesystems,
+        private readonly ImageManager $images,
+        private readonly SettingsRepositoryInterface $settings,
+    ) {
+    }
+
+    private function disk(): Cloud
     {
-        $disk = $filesystems->disk(self::DISK);
-        assert($disk instanceof Cloud);
-        $this->disk = $disk;
+        if ($this->disk === null) {
+            $disk = $this->filesystems->disk(self::DISK);
+            assert($disk instanceof Cloud);
+            $this->disk = $disk;
+        }
+
+        return $this->disk;
     }
 
     /**
@@ -73,8 +90,12 @@ class Photos
      *
      * The disk is built here, not taken from the container: a purge runs with
      * the extension already disabled, when extend.php's declaration is gone.
-     * Only names of the shape store() writes are deleted, so a driver pointed
-     * at a shared bucket loses nothing else.
+     * It goes through core's resolved storage drivers
+     * (`flarum.filesystem.resolved_drivers`, what Flarum's own FilesystemManager
+     * reads) so a forum that moved this disk to S3 purges it there, and only
+     * names of the shape store() writes are deleted, so a driver pointed at a
+     * shared bucket loses nothing else. tests/integration/extension/PurgeTest
+     * covers it.
      */
     public static function purge(Container $container): void
     {
@@ -84,10 +105,11 @@ class Photos
     }
 
     /** Re-encode an uploaded file and record it. */
-    public function store(string $path, int $userId): GuidePhoto
+    public function store(UploadedFileInterface $file, int $userId): GuidePhoto
     {
-        $image = $this->images->read($path);
-        $image->scaleDown(width: self::MAX_SIDE, height: self::MAX_SIDE);
+        $side = min(4000, max(400, (int) $this->settings->get(self::MAX_SIDE)));
+        $image = $this->images->read((string) $file->getStream());
+        $image->scaleDown(width: $side, height: $side);
         $encoded = (string) $image->toWebp(quality: 82, strip: true);
 
         if ($encoded === '') {
@@ -95,7 +117,7 @@ class Photos
         }
 
         $name = bin2hex(random_bytes(16)).'.webp';
-        $this->disk->put($name, $encoded);
+        $this->disk()->put($name, $encoded);
 
         $photo = new GuidePhoto();
         $photo->name = $name;
@@ -105,7 +127,7 @@ class Photos
         try {
             $photo->save();
         } catch (\Throwable $e) {
-            $this->disk->delete($name);
+            $this->disk()->delete($name);
 
             throw $e;
         }
@@ -115,7 +137,7 @@ class Photos
 
     public function url(string $name): string
     {
-        return $this->disk->url($name);
+        return $this->disk()->url($name);
     }
 
     /**
@@ -125,7 +147,7 @@ class Photos
      */
     public function nameOf(string $url): ?string
     {
-        $prefix = substr($this->disk->url('x.webp'), 0, -strlen('x.webp'));
+        $prefix = substr($this->disk()->url('x.webp'), 0, -strlen('x.webp'));
 
         if (! str_starts_with($url, $prefix)) {
             return null;
@@ -224,7 +246,7 @@ class Photos
 
         $gone = array_values(array_diff($names, array_map('strval', array_keys($holders))));
         if ($gone) {
-            $this->disk->delete($gone);
+            $this->disk()->delete($gone);
             GuidePhoto::query()->whereIn('name', $gone)->delete();
         }
 

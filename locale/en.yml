@@ -5,6 +5,10 @@ ernestdefoe-stepwise:
       currency_help: Guide costs are written as plain numbers and shown in this currency.
       image_urls_label: Allow images from other websites
       image_urls_help: Members can link a cover or step photo from another website. Turn this off to allow only photos uploaded here. Guides that already show such an image keep it.
+      photo_max_mb_label: Largest photo upload (MB)
+      photo_max_mb_help: Between 1 and 50.
+      photo_max_px_label: Longest side of a stored photo (pixels)
+      photo_max_px_help: Uploads are scaled down to this, between 400 and 4000. Larger photos look sharper and take more space.
     permissions:
       upload_photos: Upload photos for guides
 
@@ -69,7 +73,7 @@ ernestdefoe-stepwise:
       remove_step: Delete step
       upload: Upload
       uploading: Uploading…
-      photo_invalid: Choose a JPEG, PNG or WebP photo up to 10 MB.
+      photo_invalid: "Choose a JPEG, PNG or WebP photo up to {max} MB."
       summary: "{count, plural, one {# step} other {# steps}}"
       insert: Insert guide
       save: Save guide
@@ -110,6 +114,7 @@ ernestdefoe-stepwise:
       step_undo: "Mark step {n} not done"
       print: Print this guide
       remix: Remix this guide
+      remix_failed: The composer couldn't open. Reload the page and try again.
       reading:
         label: Reading mode
         close: Close reading mode

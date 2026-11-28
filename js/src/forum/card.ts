@@ -1,5 +1,7 @@
 import app from 'flarum/forum/app';
 import extractText from 'flarum/common/utils/extractText';
+import type Post from 'flarum/common/models/Post';
+import { formatMoney } from './money';
 import { addTimer } from './timer';
 import { fingerprint, flush, load, save, type Place } from './progress';
 
@@ -32,7 +34,7 @@ export interface Guide {
   listeners: (() => void)[];
 }
 
-export default function decorate(root: HTMLElement | null | undefined, post?: any): void {
+export default function decorate(root: HTMLElement | null | undefined, post?: Post): void {
   if (!root) return;
 
   root.querySelectorAll<HTMLElement>('.Guide:not(.Guide--source)').forEach((card, position) => {
@@ -94,20 +96,10 @@ function anchors(guide: Guide, number: number): void {
 
 /** The server wrote "$15.00" (or "15 USD"); the reader's own locale writes it their way. */
 function localiseCosts(card: HTMLElement): void {
-  const currency = app.forum.attribute<string>('stepwiseCurrency') || 'USD';
-  const locale = app.translator.getLocale?.() || undefined;
-  try {
-    card.querySelectorAll<HTMLElement>('.Guide-cost[data-cost], .Guide-groupCost[data-cost]').forEach((el) => {
-      const minor = parseInt(el.dataset.cost || '', 10);
-      // Whole amounts without cents ("$15"), others with them ("$12.50").
-      if (Number.isFinite(minor))
-        el.textContent = new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: minor % 100 ? 2 : 0 }).format(
-          minor / 100
-        );
-    });
-  } catch {
-    /* An unknown currency code: the server's text stays. */
-  }
+  card.querySelectorAll<HTMLElement>('.Guide-cost[data-cost], .Guide-groupCost[data-cost]').forEach((el) => {
+    const minor = parseInt(el.dataset.cost || '', 10);
+    if (Number.isFinite(minor)) el.textContent = formatMoney(minor);
+  });
 }
 
 /* ───────── ticks on "You'll need": this browser only, for a day ───────── */
@@ -201,7 +193,7 @@ function addStepToggles(guide: Guide): void {
 
 /* ───────── Start / Continue, progress, Remix, Print ───────── */
 
-function addControls(guide: Guide, post: any): void {
+function addControls(guide: Guide, post?: Post): void {
   const bar = document.createElement('div');
   bar.className = 'Guide-controls';
 

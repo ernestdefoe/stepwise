@@ -4,9 +4,6 @@ namespace ErnestDefoe\Stepwise;
 
 use Carbon\Carbon;
 use Flarum\Database\AbstractModel;
-use Flarum\Post\Post;
-use Flarum\User\User;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A member's place in one guide (`guide_progress`).
@@ -21,7 +18,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property Carbon $started_at
  * @property Carbon|null $completed_at
  * @property Carbon $updated_at
- * @property-read Post|null $post
  */
 class GuideProgress extends AbstractModel
 {
@@ -42,16 +38,4 @@ class GuideProgress extends AbstractModel
         'completed_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
-
-    /** @return BelongsTo<Post, $this> */
-    public function post(): BelongsTo
-    {
-        return $this->belongsTo(Post::class);
-    }
-
-    /** @return BelongsTo<User, $this> */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
 }

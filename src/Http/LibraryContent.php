@@ -33,7 +33,7 @@ class LibraryContent
         $document->title = $title;
         $document->canonicalUrl = $this->url->to('forum')->route('stepwise.library');
 
-        $cards = GuideCard::query()->visibleTo(RequestUtil::getActor($request))
+        $cards = GuideCard::query()->whereVisibleTo(RequestUtil::getActor($request))
             ->with('post.discussion')
             ->orderByDesc('post_id')
             ->limit(self::LIMIT)

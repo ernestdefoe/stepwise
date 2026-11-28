@@ -14,6 +14,7 @@
  * deploy is updating composer.
  */
 
+use ErnestDefoe\Stepwise\Access;
 use ErnestDefoe\Stepwise\Api;
 use ErnestDefoe\Stepwise\Console;
 use ErnestDefoe\Stepwise\Formatter;
@@ -52,6 +53,10 @@ return [
     (new Extend\Routes('forum'))
         ->get('/guides/from/{id:\d+}', 'stepwise.from', Http\BasedOnRedirect::class),
 
+    // A guide is visible exactly when its post is.
+    (new Extend\ModelVisibility(GuideCard::class))
+        ->scope(Access\ScopeGuideCardVisibility::class),
+
     new Extend\ApiResource(Api\GuideCardResource::class),
     new Extend\ApiResource(Api\ProgressResource::class),
     new Extend\ApiResource(Api\PhotoResource::class),
@@ -88,8 +93,11 @@ return [
     (new Extend\Settings())
         ->default('ernestdefoe-stepwise.currency', 'USD')
         ->default('ernestdefoe-stepwise.image_urls', true)
+        ->default('ernestdefoe-stepwise.photo_max_mb', 10)
+        ->default('ernestdefoe-stepwise.photo_max_px', 1600)
         ->serializeToForum('stepwiseCurrency', 'ernestdefoe-stepwise.currency')
-        ->serializeToForum('stepwiseImageUrls', 'ernestdefoe-stepwise.image_urls', 'boolval'),
+        ->serializeToForum('stepwiseImageUrls', 'ernestdefoe-stepwise.image_urls', 'boolval')
+        ->serializeToForum('stepwisePhotoMaxMb', 'ernestdefoe-stepwise.photo_max_mb', 'intval'),
 
     new Extend\Locales(__DIR__.'/locale'),
 

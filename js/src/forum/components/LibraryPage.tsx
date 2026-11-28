@@ -5,6 +5,7 @@ import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import Link from 'flarum/common/components/Link';
 import extractText from 'flarum/common/utils/extractText';
 import type Mithril from 'mithril';
+import { formatMoney } from '../money';
 
 /**
  * /guides: every guide the reader may see, as cards, with filters (title
@@ -54,20 +55,9 @@ export function duration(seconds: number): string {
   return parts.slice(0, 2).join(' ') || extractText(app.translator.trans('ernestdefoe-stepwise.forum.card.duration.minutes', { count: 1 }));
 }
 
-function money(minor: number): string {
-  try {
-    return new Intl.NumberFormat(app.translator.getLocale?.() || undefined, {
-      style: 'currency',
-      currency: app.forum.attribute<string>('stepwiseCurrency') || 'USD',
-    }).format(minor / 100);
-  } catch {
-    return String(minor / 100);
-  }
-}
-
 /** Core components this page builds on, loaded through the registry: some live in lazy chunks. */
-export let PageStructure: any;
-export let IndexSidebar: any;
+export let PageStructure: typeof import('flarum/forum/components/PageStructure').default;
+export let IndexSidebar: typeof import('flarum/forum/components/IndexSidebar').default;
 
 export async function loadCore(): Promise<void> {
   const [structure, sidebar] = await Promise.all([
@@ -176,7 +166,45 @@ export default class LibraryPage extends Page {
   }
 
   toolbar() {
-    const select = (key: string, label: string, options: [string, string][]) => (
+    return (
+      <div className="LibraryPage-toolbar">
+        {this.search('title', 'LibraryPage-search', t('search_placeholder'))}
+        <div className="LibraryPage-filters">
+          {this.tagSelect()}
+          {this.select(
+            'difficulty',
+            t('any_difficulty'),
+            ['1', '2', '3', '4'].map((n) => [n, extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.level_${n}`))])
+          )}
+          {this.select(
+            'time',
+            t('any_time'),
+            TIMES.map((seconds) => [String(seconds), t('under', { time: duration(seconds) })])
+          )}
+          {this.search('needs', 'LibraryPage-needs', t('needs_placeholder'))}
+          {this.sortSelect()}
+        </div>
+      </div>
+    );
+  }
+
+  /** A typed filter, sent a moment after the reader stops typing. */
+  search(key: string, className: string, label: string) {
+    return (
+      <input
+        className={`FormControl ${className}`}
+        type="search"
+        placeholder={label}
+        aria-label={label}
+        value={this.filters[key]}
+        oninput={(e: InputEvent) => this.set(key, (e.target as HTMLInputElement).value, true)}
+      />
+    );
+  }
+
+  /** Option values are strings, so the browser never re-sorts them (numeric object keys sort first). */
+  select(key: string, label: string, options: string[][]) {
+    return (
       <select
         className="FormControl LibraryPage-filter"
         aria-label={label}
@@ -189,58 +217,38 @@ export default class LibraryPage extends Page {
         ))}
       </select>
     );
+  }
 
-    // Option keys are strings so the browser never re-sorts them (rules: numeric object keys sort first).
-    const tags = (app.store.all('tags') as any[]).filter((tag) => tag.position?.() !== null);
-    const levels: [string, string][] = ['1', '2', '3', '4'].map((n) => [
-      n,
-      extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.level_${n}`)),
-    ]);
-    const times: [string, string][] = TIMES.map((s) => [String(s), t('under', { time: duration(s) })]);
+  /** Only while Tags is enabled; only tags this reader can see are in the store, so the list leaks nothing. */
+  tagSelect() {
+    if (!('flarum-tags' in flarum.extensions)) return null;
 
+    const tags = (app.store.all('tags') as any[]).filter((tag) => tag.position() !== null).sort((a, b) => a.position() - b.position());
+
+    return tags.length
+      ? this.select(
+          'tag',
+          t('all_tags'),
+          tags.map((tag) => [tag.slug(), tag.name()])
+        )
+      : null;
+  }
+
+  sortSelect() {
     return (
-      <div className="LibraryPage-toolbar">
-        <input
-          className="FormControl LibraryPage-search"
-          type="search"
-          placeholder={t('search_placeholder')}
-          aria-label={t('search_placeholder')}
-          value={this.filters.title}
-          oninput={(e: InputEvent) => this.set('title', (e.target as HTMLInputElement).value, true)}
-        />
-        <div className="LibraryPage-filters">
-          {tags.length
-            ? select(
-                'tag',
-                t('all_tags'),
-                tags.sort((a, b) => (a.position() ?? 999) - (b.position() ?? 999)).map((tag) => [tag.slug(), tag.name()])
-              )
-            : null}
-          {select('difficulty', t('any_difficulty'), levels)}
-          {select('time', t('any_time'), times)}
-          <input
-            className="FormControl LibraryPage-needs"
-            type="search"
-            placeholder={t('needs_placeholder')}
-            aria-label={t('needs_placeholder')}
-            value={this.filters.needs}
-            oninput={(e: InputEvent) => this.set('needs', (e.target as HTMLInputElement).value, true)}
-          />
-          <select
-            className="FormControl LibraryPage-sort"
-            aria-label={t('sort')}
-            value={this.sort}
-            onchange={(e: Event) => {
-              this.sort = (e.target as HTMLSelectElement).value;
-              this.load(0);
-            }}
-          >
-            {SORTS.map((sort) => (
-              <option value={sort}>{t(`sort_${sort.replace('-', '')}`)}</option>
-            ))}
-          </select>
-        </div>
-      </div>
+      <select
+        className="FormControl LibraryPage-sort"
+        aria-label={t('sort')}
+        value={this.sort}
+        onchange={(e: Event) => {
+          this.sort = (e.target as HTMLSelectElement).value;
+          this.load(0);
+        }}
+      >
+        {SORTS.map((sort) => (
+          <option value={sort}>{t(`sort_${sort.replace('-', '')}`)}</option>
+        ))}
+      </select>
     );
   }
 
@@ -282,8 +290,6 @@ export default class LibraryPage extends Page {
   }
 
   card(card: Card) {
-    const tag = card.tags?.[0];
-
     return (
       <li key={`${card.postId}-${card.position}`} className="LibraryPage-item">
         <Link href={this.url(card)} className="LibraryPage-card">
@@ -295,58 +301,79 @@ export default class LibraryPage extends Page {
             )}
           </span>
           <span className="LibraryPage-body">
-            {tag || card.basedOnPostId ? (
-              <span className="LibraryPage-badges">
-                {tag ? (
-                  <span className="LibraryPage-tag" style={tag.color ? { '--tag-bg': tag.color } : undefined}>
-                    {tag.name}
-                  </span>
-                ) : null}
-                {card.basedOnPostId ? <span className="LibraryPage-remix">{t('remix')}</span> : null}
-              </span>
-            ) : null}
+            {this.badges(card)}
             <span className="LibraryPage-cardTitle">{card.title}</span>
-            <span className="LibraryPage-facts">
-              {card.difficulty ? (
-                <span
-                  className={`Guide-dots Guide-dots--small`}
-                  data-level={card.difficulty}
-                  title={extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.level_${card.difficulty}`))}
-                >
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              ) : null}
-              {card.totalSeconds ? (
-                <span>
-                  <i className="icon far fa-clock" aria-hidden="true" /> {duration(card.totalSeconds)}
-                </span>
-              ) : null}
-              {card.costMinor !== null ? (
-                <span>
-                  <i className="icon fas fa-coins" aria-hidden="true" /> {money(card.costMinor)}
-                </span>
-              ) : null}
-              <span>
-                <i className="icon fas fa-list-ol" aria-hidden="true" /> {t('steps', { count: card.stepCount })}
-              </span>
-            </span>
+            {this.facts(card)}
             {card.progress ? this.meter(card) : null}
-            {card.author ? (
-              <span className="LibraryPage-by">
-                {card.author.avatarUrl ? (
-                  <img className="Avatar" src={card.author.avatarUrl} alt="" loading="lazy" />
-                ) : (
-                  <span className="Avatar">{card.author.displayName.charAt(0).toUpperCase()}</span>
-                )}{' '}
-                {card.author.displayName}
-              </span>
-            ) : null}
+            {this.author(card)}
           </span>
         </Link>
       </li>
+    );
+  }
+
+  /** The card's first tag, and "Remix" for a guide based on another. */
+  badges(card: Card) {
+    const tag = card.tags?.[0];
+    if (!tag && !card.basedOnPostId) return null;
+
+    return (
+      <span className="LibraryPage-badges">
+        {tag ? (
+          <span className="LibraryPage-tag" style={tag.color ? { '--tag-bg': tag.color } : undefined}>
+            {tag.name}
+          </span>
+        ) : null}
+        {card.basedOnPostId ? <span className="LibraryPage-remix">{t('remix')}</span> : null}
+      </span>
+    );
+  }
+
+  /** Difficulty, time, cost and the number of steps. */
+  facts(card: Card) {
+    return (
+      <span className="LibraryPage-facts">
+        {card.difficulty ? (
+          <span
+            className="Guide-dots Guide-dots--small"
+            data-level={card.difficulty}
+            title={extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.level_${card.difficulty}`))}
+          >
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+        ) : null}
+        {card.totalSeconds ? (
+          <span>
+            <i className="icon far fa-clock" aria-hidden="true" /> {duration(card.totalSeconds)}
+          </span>
+        ) : null}
+        {card.costMinor !== null ? (
+          <span>
+            <i className="icon fas fa-coins" aria-hidden="true" /> {formatMoney(card.costMinor)}
+          </span>
+        ) : null}
+        <span>
+          <i className="icon fas fa-list-ol" aria-hidden="true" /> {t('steps', { count: card.stepCount })}
+        </span>
+      </span>
+    );
+  }
+
+  author(card: Card) {
+    if (!card.author) return null;
+
+    return (
+      <span className="LibraryPage-by">
+        {card.author.avatarUrl ? (
+          <img className="Avatar" src={card.author.avatarUrl} alt="" loading="lazy" />
+        ) : (
+          <span className="Avatar">{card.author.displayName.charAt(0).toUpperCase()}</span>
+        )}{' '}
+        {card.author.displayName}
+      </span>
     );
   }
 }

@@ -21,7 +21,8 @@ use Psr\Log\LoggerInterface;
  * Only the FIRST guide in the FIRST post counts: one main HowTo per page.
  *
  * No query on a discussion page whose first post is in the page and has no
- * card; one indexed query otherwise; nothing on any other page.
+ * card; otherwise two (the first post, and its author, eager loaded); nothing
+ * on any other page.
  */
 class HowToJsonLd
 {
@@ -57,6 +58,7 @@ class HowToJsonLd
             ->where('discussion_id', $id)
             ->where('number', 1)
             ->where('type', CommentPost::$type)
+            ->with('user')
             ->first();
 
         $guide = $post ? (Blocks::guides((string) $post->getParsedContentAttribute())[0] ?? null) : null;

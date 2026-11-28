@@ -3,10 +3,9 @@
 namespace ErnestDefoe\Stepwise;
 
 use Flarum\Database\AbstractModel;
+use Flarum\Database\ScopeVisibilityTrait;
 use Flarum\Post\Post;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One guide in the library index (`guide_cards`). Rebuilt from its post by
@@ -25,9 +24,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $group_count
  * @property int|null $based_on_post_id
  * @property-read Post|null $post
+ *
+ * Who may see a card is its post's visibility, through Flarum's visibility scopes
+ * (Access\ScopeGuideCardVisibility, registered in extend.php): `whereVisibleTo($actor)`.
  */
 class GuideCard extends AbstractModel
 {
+    use ScopeVisibilityTrait;
+
     protected $table = 'guide_cards';
 
     public $timestamps = false;
@@ -48,23 +52,5 @@ class GuideCard extends AbstractModel
     public function post(): BelongsTo
     {
         return $this->belongsTo(Post::class);
-    }
-
-    /** @return HasMany<GuideTerm, $this> */
-    public function terms(): HasMany
-    {
-        return $this->hasMany(GuideTerm::class, 'card_id');
-    }
-
-    /**
-     * Guides this person may see: visibility is the post's own, decided now.
-     * `Post::whereVisibleTo()` already folds in the discussion's (private
-     * discussions, restricted tags, hidden and unapproved posts).
-     *
-     * @param Builder<self> $query
-     */
-    public function scopeVisibleTo(Builder $query, \Flarum\User\User $actor): void
-    {
-        $query->whereIn('guide_cards.post_id', Post::whereVisibleTo($actor)->where('posts.type', 'comment')->select('posts.id'));
     }
 }

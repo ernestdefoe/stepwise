@@ -14,7 +14,7 @@ use Flarum\Foundation\ValidationException;
 use Flarum\Locale\TranslatorInterface;
 use Flarum\Post\Exception\FloodingException;
 use Flarum\User\User;
-use Illuminate\Contracts\Cache\Repository as Cache;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UploadedFileInterface;
@@ -40,7 +40,7 @@ class PhotoResource extends AbstractDatabaseResource
     public function __construct(
         private readonly Photos $photos,
         private readonly PhotoValidator $validator,
-        private readonly Cache $cache,
+        private readonly RateLimiter $limiter,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -78,8 +78,13 @@ class PhotoResource extends AbstractDatabaseResource
     private function upload(User $actor, mixed $file): GuidePhoto
     {
         // Each upload is a decode and an encode: ten a minute and a hundred a day is plenty for any guide.
-        if (! $actor->isAdmin() && (! $this->spend("stepwise.photos.$actor->id.m", 10, 60) || ! $this->spend("stepwise.photos.$actor->id.d", 100, 86400))) {
-            throw new FloodingException();
+        if (! $actor->isAdmin()) {
+            foreach (["stepwise.photos.$actor->id.m" => [10, 60], "stepwise.photos.$actor->id.d" => [100, 86400]] as $key => [$limit, $decay]) {
+                if ($this->limiter->tooManyAttempts($key, $limit)) {
+                    throw new FloodingException();
+                }
+                $this->limiter->hit($key, $decay);
+            }
         }
 
         if (! $file instanceof UploadedFileInterface) {
@@ -87,20 +92,9 @@ class PhotoResource extends AbstractDatabaseResource
         }
 
         $this->validator->assertImageValid('photo', $file);
-        $photo = $this->photos->store((string) $file->getStream()->getMetadata('uri'), (int) $actor->id);
 
-        // Tidy up after this member: forums without a scheduler still lose abandoned uploads.
-        $this->photos->pruneAbandoned((int) $actor->id, 20);
-
-        return $photo;
-    }
-
-    /** A window that starts with the first use, so no clock boundary resets it early. */
-    private function spend(string $counter, int $limit, int $ttl): bool
-    {
-        $this->cache->add($counter, 0, $ttl);
-
-        return $this->cache->increment($counter) <= $limit;
+        // Uploads that never reach a post are deleted by the daily stepwise:prune-photos, not here.
+        return $this->photos->store($file, (int) $actor->id);
     }
 
     /** @return array{data: mixed} */

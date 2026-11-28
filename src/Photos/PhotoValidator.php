@@ -3,10 +3,14 @@
 namespace ErnestDefoe\Stepwise\Photos;
 
 use Flarum\Foundation\AbstractImageValidator;
+use Flarum\Locale\TranslatorInterface;
+use Flarum\Settings\SettingsRepositoryInterface;
+use Illuminate\Validation\Factory;
+use Intervention\Image\ImageManager;
 use Psr\Http\Message\UploadedFileInterface;
 
 /**
- * A guide photo: JPEG, PNG or WebP, at most 10 MB.
+ * A guide photo: JPEG, PNG or WebP, up to the admin's size limit (10 MB by default).
  *
  * 🚨 Judged by CONTENT. Core's check reads the type the browser claimed, which
  * the uploader controls; the bytes' own signature is checked here first, so a
@@ -17,11 +21,19 @@ use Psr\Http\Message\UploadedFileInterface;
  */
 class PhotoValidator extends AbstractImageValidator
 {
+    public const MAX_MB = 'ernestdefoe-stepwise.photo_max_mb';
+
     private const TYPES = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP];
 
+    public function __construct(Factory $validator, TranslatorInterface $translator, ImageManager $imageManager, private readonly SettingsRepositoryInterface $settings)
+    {
+        parent::__construct($validator, $translator, $imageManager);
+    }
+
+    /** In kilobytes, as core expects; the setting is in megabytes, clamped to 1–50. */
     public function getMaxSize(): int
     {
-        return 10240;
+        return min(50, max(1, (int) $this->settings->get(self::MAX_MB))) * 1024;
     }
 
     /** @return list<string> */
@@ -32,8 +44,7 @@ class PhotoValidator extends AbstractImageValidator
 
     protected function assertFileMimes(UploadedFileInterface $file): void
     {
-        $path = $file->getStream()->getMetadata('uri');
-        $info = is_string($path) && is_file($path) ? @getimagesize($path) : false;
+        $info = @getimagesizefromstring((string) $file->getStream());
 
         if ($info === false || ! in_array($info[2], self::TYPES, true)) {
             $this->raise('mimes', [':values' => implode(', ', $this->getAllowedTypes())]);

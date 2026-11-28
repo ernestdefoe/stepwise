@@ -13,6 +13,9 @@ use ErnestDefoe\Stepwise\Guide;
  */
 final class Blocks
 {
+    /** Guides read from one post: each is an index row on save and a parse on every render. */
+    public const MAX_GUIDES = 10;
+
     /** Cheap enough to run on every post: most posts end here. */
     public static function has(string $xml): bool
     {
@@ -32,6 +35,9 @@ final class Blocks
     {
         $found = [];
         foreach ($dom->getElementsByTagName(Configure::TAG) as $element) {
+            if (count($found) >= self::MAX_GUIDES) {
+                break;
+            }
             $found[] = $element;
         }
 

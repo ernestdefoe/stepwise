@@ -7,12 +7,12 @@ use Flarum\Search\Database\AbstractSearcher;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Builder;
 
-/** The library: guides in posts this reader may see (GuideCard::scopeVisibleTo). */
+/** The library: guides in posts this reader may see (Access\ScopeGuideCardVisibility). */
 class GuideSearcher extends AbstractSearcher
 {
     /** @return Builder<GuideCard> */
     public function getQuery(User $actor): Builder
     {
-        return GuideCard::query()->select('guide_cards.*')->visibleTo($actor);
+        return GuideCard::query()->select('guide_cards.*')->whereVisibleTo($actor);
     }
 }

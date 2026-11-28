@@ -81,7 +81,7 @@ class Configure
             .'<div class="Guide-body">'
             .'<xsl:if test="@title"><h3 class="Guide-title"><xsl:value-of select="@title"/></h3></xsl:if>'
             .'<xsl:if test="@difficulty or @time or @cost or @yields"><dl class="Guide-facts">'.$facts.'</dl></xsl:if>'
-            // forum/related.ts names the original once it knows the reader may see it.
+            // Resolved as each reader by /guides/from/{id} (Http\BasedOnRedirect).
             .'<xsl:if test="@based_on_url"><p class="Guide-basedOn"><a href="{@based_on_url}"><xsl:value-of select="@l_based_on"/></a></p></xsl:if>'
             .'<xsl:apply-templates/>'
             .'</div>'

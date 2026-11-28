@@ -1,7 +1,7 @@
 import app from 'flarum/admin/app';
 import Admin from 'flarum/common/extenders/Admin';
 
-/** The two settings (the forum's currency, web-address images) and who may upload guide photos. */
+/** The settings (currency, web-address images, photo limits) and who may upload guide photos. */
 export default [
   new Admin()
     .setting(() => ({
@@ -38,6 +38,22 @@ export default [
       type: 'boolean',
       label: app.translator.trans('ernestdefoe-stepwise.admin.settings.image_urls_label'),
       help: app.translator.trans('ernestdefoe-stepwise.admin.settings.image_urls_help'),
+    }))
+    .setting(() => ({
+      setting: 'ernestdefoe-stepwise.photo_max_mb',
+      type: 'number',
+      min: 1,
+      max: 50,
+      label: app.translator.trans('ernestdefoe-stepwise.admin.settings.photo_max_mb_label'),
+      help: app.translator.trans('ernestdefoe-stepwise.admin.settings.photo_max_mb_help'),
+    }))
+    .setting(() => ({
+      setting: 'ernestdefoe-stepwise.photo_max_px',
+      type: 'number',
+      min: 400,
+      max: 4000,
+      label: app.translator.trans('ernestdefoe-stepwise.admin.settings.photo_max_px_label'),
+      help: app.translator.trans('ernestdefoe-stepwise.admin.settings.photo_max_px_help'),
     }))
     .permission(
       () => ({

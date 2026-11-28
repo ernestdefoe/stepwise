@@ -46,74 +46,82 @@ function clock(seconds: number): string {
 
 type State = 'idle' | 'running' | 'paused' | 'done';
 
-/** Turns a `.Guide-timer[data-seconds]` span into the timer button. */
-export function addTimer(span: HTMLElement): void {
-  const total = parseInt(span.dataset.seconds || '', 10);
-  if (!Number.isFinite(total) || total <= 0) return;
-
-  const label = span.dataset.label || span.textContent || '';
+function timerButton(total: number, label: string): { button: HTMLButtonElement; text: HTMLElement } {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'Guide-timer Guide-timer--button';
   button.dataset.seconds = String(total);
   button.dataset.label = label;
   button.innerHTML = '<i class="icon far fa-clock" aria-hidden="true"></i><span class="Guide-timerText"></span>';
-  const text = button.lastElementChild as HTMLElement;
 
-  let state: State = 'idle';
-  let remaining = total;
-  let endsAt = 0;
-  let tick = 0;
+  return { button, text: button.lastElementChild as HTMLElement };
+}
+
+/** Turns a `.Guide-timer[data-seconds]` span into the timer button. */
+export function addTimer(span: HTMLElement): void {
+  const total = parseInt(span.dataset.seconds || '', 10);
+  if (!Number.isFinite(total) || total <= 0) return;
+
+  const label = span.dataset.label || span.textContent || '';
+  const { button, text } = timerButton(total, label);
+  const timer = { state: 'idle' as State, remaining: total, endsAt: 0, tick: 0 };
 
   const render = () => {
-    button.dataset.state = state;
-    text.textContent = state === 'idle' ? label : state === 'done' ? t('done') : clock(remaining);
-    const aria = { idle: t('start', { time: label }), running: t('pause'), paused: t('resume'), done: t('reset') }[state];
+    button.dataset.state = timer.state;
+    text.textContent = timer.state === 'idle' ? label : timer.state === 'done' ? t('done') : clock(timer.remaining);
+    const aria = { idle: t('start', { time: label }), running: t('pause'), paused: t('resume'), done: t('reset') }[timer.state];
     button.setAttribute('aria-label', aria);
     button.title = aria;
   };
 
-  const stop = () => {
-    window.clearInterval(tick);
-    tick = 0;
-  };
-
-  // Measured against the clock, not counted down: a background tab's intervals are throttled to a crawl.
-  const run = () => {
-    remaining = (endsAt - Date.now()) / 1000;
-    if (remaining <= 0) {
-      stop();
-      state = 'done';
-      beep();
-    }
-    // A card that has left the page takes its timer with it.
-    if (!button.isConnected) stop();
-    render();
-  };
-
   button.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (state === 'idle' || state === 'paused') {
-      endsAt = Date.now() + remaining * 1000;
-      state = 'running';
-      tick = window.setInterval(run, 250);
-      try {
-        // Created inside the click, so the browser lets it make a sound later.
-        audio ??= new AudioContext();
-      } catch {
-        /* No audio here: the timer still runs and shows when it is done. */
-      }
-    } else if (state === 'running') {
-      stop();
-      remaining = (endsAt - Date.now()) / 1000;
-      state = 'paused';
-    } else {
-      remaining = total;
-      state = 'idle';
-    }
+    toggle(timer, total, button, render);
     render();
   });
 
   render();
   span.replaceWith(button);
+}
+
+/** Start, pause, resume or reset, by the timer's state. Measured against the clock: a background tab's intervals crawl. */
+function toggle(
+  timer: { state: State; remaining: number; endsAt: number; tick: number },
+  total: number,
+  button: HTMLElement,
+  render: () => void
+): void {
+  const stop = () => {
+    window.clearInterval(timer.tick);
+    timer.tick = 0;
+  };
+
+  if (timer.state === 'idle' || timer.state === 'paused') {
+    timer.endsAt = Date.now() + timer.remaining * 1000;
+    timer.state = 'running';
+    timer.tick = window.setInterval(() => {
+      timer.remaining = (timer.endsAt - Date.now()) / 1000;
+      if (timer.remaining <= 0) {
+        stop();
+        timer.state = 'done';
+        beep();
+      }
+      // A card that has left the page takes its timer with it.
+      if (!button.isConnected) stop();
+      render();
+    }, 250);
+    try {
+      // Created inside the click, so the browser lets it make a sound later.
+      audio ??= new AudioContext();
+    } catch {
+      /* No audio here: the timer still runs and shows when it is done. */
+    }
+  } else if (timer.state === 'running') {
+    stop();
+    timer.remaining = (timer.endsAt - Date.now()) / 1000;
+    timer.state = 'paused';
+  } else {
+    timer.remaining = total;
+    timer.state = 'idle';
+  }
 }

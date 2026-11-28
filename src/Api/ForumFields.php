@@ -2,7 +2,6 @@
 
 namespace ErnestDefoe\Stepwise\Api;
 
-use ErnestDefoe\Stepwise\Api\PhotoResource;
 use Flarum\Api\Context;
 use Flarum\Api\Schema;
 

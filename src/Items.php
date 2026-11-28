@@ -26,7 +26,8 @@ final class Items
         // "1 1/2", "2–3", "0.5", "½", "3x" at the start, then an optional unit word.
         $text = (string) preg_replace('/^(?:\d+(?:[.,]\d+)?|\d+\s*\/\s*\d+|[¼½¾⅓⅔⅛])(?:\s*(?:-|–|to)\s*(?:\d+(?:[.,]\d+)?))?(?:\s+\d+\s*\/\s*\d+)?\s*(?:(?:'.self::UNITS.')\b\.?)?\s*(?:of\s+)?/u', '', $text);
         $text = (string) preg_replace('/\s*\([^)]*\)\s*$/u', '', $text);
-        $text = trim((string) preg_replace('/[\s,;:]+/u', ' ', $text), " \t-–.");
+        // `%`, `_` and `\` are LIKE wildcards in some databases and never part of an item's name.
+        $text = trim((string) preg_replace('/[\s,;:%_\\\\]+/u', ' ', $text), " \t-–.");
 
         return mb_substr($text, 0, self::MAX_KEY);
     }

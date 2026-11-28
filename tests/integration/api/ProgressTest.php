@@ -66,13 +66,13 @@ class ProgressTest extends TestCase
     #[Test]
     public function a_member_saves_and_only_they_read_it_back(): void
     {
-        $this->json($this->save(['done' => [2, 1, 1], 'step' => 3]));
+        $this->json($this->save(['done' => [2, 1, 1], 'step' => 3]), 201);
 
         $this->assertSame(['step' => 3, 'done' => 2, 'completed' => false, 'fingerprint' => 'abc123', 'steps' => [1, 2]], $this->progress(2));
         $this->assertNull($this->progress(3), 'another member sees nothing of it');
 
         // Saving again replaces the row rather than adding one.
-        $this->json($this->save(['done' => [1, 2, 3], 'step' => 3]));
+        $this->json($this->save(['done' => [1, 2, 3], 'step' => 3]), 201);
         $this->assertSame(1, $this->database()->table('guide_progress')->count());
         $this->assertTrue($this->progress(2)['completed']);
     }
@@ -80,12 +80,17 @@ class ProgressTest extends TestCase
     #[Test]
     public function the_started_filter_lists_unfinished_guides_of_the_reader_only(): void
     {
-        $this->json($this->save([]));
+        $this->json($this->save([]), 201);
         $titles = fn (?int $as) => array_map(fn ($c) => $c['attributes']['title'], $this->json($this->send($this->get('/api/guide-cards?filter[started]=1', $as)))['data']);
 
         $this->assertSame(['Open guide'], $titles(2));
         $this->assertSame([], $titles(3));
         $this->assertSame([], $titles(null));
+
+        $notStarted = fn (?int $as) => array_map(fn ($c) => $c['attributes']['title'], $this->json($this->send($this->get('/api/guide-cards?filter[-started]=1', $as)))['data']);
+        $this->assertSame([], $notStarted(2));
+        $this->assertSame(['Open guide'], $notStarted(3));
+        $this->assertSame(['Open guide'], $notStarted(null));
     }
 
     #[Test]

@@ -10,6 +10,8 @@ use Flarum\Api\Schema;
 use Flarum\Api\Sort\SortColumn;
 use Flarum\Discussion\Discussion;
 use Flarum\Http\SlugManager;
+use Illuminate\Database\Eloquent\Builder;
+use Tobyz\JsonApiServer\Context as BaseContext;
 
 /**
  * The library (type `guide-cards`): guides in posts the reader may see, with
@@ -37,6 +39,12 @@ class GuideCardResource extends AbstractDatabaseResource
     public function model(): string
     {
         return GuideCard::class;
+    }
+
+    /** @param Builder<GuideCard> $query */
+    public function scope(Builder $query, BaseContext $context): void
+    {
+        $query->whereVisibleTo($context->getActor());
     }
 
     public function endpoints(): array

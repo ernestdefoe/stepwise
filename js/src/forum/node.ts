@@ -33,6 +33,75 @@ export function openForm(body: string | undefined, onsubmit: (body: string) => v
   app.modal.show(() => import('./GuideModal'), { body, onsubmit });
 }
 
+/** The card a guide shows inside the editor: its title and an Edit button that opens the form. */
+function editorCard(): { dom: HTMLElement; title: HTMLElement; edit: HTMLButtonElement } {
+  const dom = document.createElement('div');
+  dom.className = 'Guide-editorCard';
+  dom.contentEditable = 'false';
+
+  const icon = document.createElement('i');
+  icon.className = 'icon fas fa-list-check';
+  icon.setAttribute('aria-hidden', 'true');
+
+  const title = document.createElement('span');
+  title.className = 'Guide-editorTitle';
+
+  const edit = document.createElement('button');
+  edit.type = 'button';
+  edit.className = 'Button Button--link Guide-editorEdit';
+  edit.textContent = t('card_edit');
+
+  dom.append(icon, title, edit);
+
+  return { dom, title, edit };
+}
+
+/** ProseMirror's node view for one guide: the card, kept in step with the node's text. */
+function nodeView({ node, editor, getPos }: any) {
+  let current = node;
+  const { dom, title, edit } = editorCard();
+
+  const paint = () => {
+    const name = titleOf(current.attrs.body) || t('card_untitled');
+    title.textContent = name;
+    dom.setAttribute('aria-label', t('card_label', { title: name }));
+  };
+
+  const open = () =>
+    openForm(current.attrs.body, (body) => {
+      const pos = typeof getPos === 'function' ? getPos() : null;
+      if (typeof pos !== 'number') return;
+      editor
+        .chain()
+        .focus()
+        .command(({ tr }: any) => {
+          tr.setNodeMarkup(pos, undefined, { ...current.attrs, body });
+          return true;
+        })
+        .run();
+    });
+
+  edit.addEventListener('click', (e) => {
+    e.preventDefault();
+    open();
+  });
+  dom.addEventListener('dblclick', open);
+  paint();
+
+  return {
+    dom,
+    update(updated: any) {
+      if (updated.type !== current.type) return false;
+      current = updated;
+      paint();
+      return true;
+    },
+    // The button is ours; ProseMirror should not treat its click as a selection.
+    stopEvent: (event: Event) => (event.target as HTMLElement)?.closest?.('button') !== null,
+    ignoreMutation: () => true,
+  };
+}
+
 export function guideNode(Node: any): any {
   return Node.create({
     name: NODE,
@@ -72,67 +141,7 @@ export function guideNode(Node: any): any {
     },
 
     addNodeView() {
-      return ({ node, editor, getPos }: any) => {
-        let current = node;
-
-        const dom = document.createElement('div');
-        dom.className = 'Guide-editorCard';
-        dom.contentEditable = 'false';
-
-        const icon = document.createElement('i');
-        icon.className = 'icon fas fa-list-check';
-        icon.setAttribute('aria-hidden', 'true');
-
-        const title = document.createElement('span');
-        title.className = 'Guide-editorTitle';
-
-        const edit = document.createElement('button');
-        edit.type = 'button';
-        edit.className = 'Button Button--link Guide-editorEdit';
-        edit.textContent = t('card_edit');
-
-        const paint = () => {
-          const name = titleOf(current.attrs.body) || t('card_untitled');
-          title.textContent = name;
-          dom.setAttribute('aria-label', t('card_label', { title: name }));
-        };
-
-        const open = () =>
-          openForm(current.attrs.body, (body) => {
-            const pos = typeof getPos === 'function' ? getPos() : null;
-            if (typeof pos !== 'number') return;
-            editor
-              .chain()
-              .focus()
-              .command(({ tr }: any) => {
-                tr.setNodeMarkup(pos, undefined, { ...current.attrs, body });
-                return true;
-              })
-              .run();
-          });
-
-        edit.addEventListener('click', (e) => {
-          e.preventDefault();
-          open();
-        });
-        dom.addEventListener('dblclick', open);
-
-        dom.append(icon, title, edit);
-        paint();
-
-        return {
-          dom,
-          update(updated: any) {
-            if (updated.type !== current.type) return false;
-            current = updated;
-            paint();
-            return true;
-          },
-          // The button is ours; ProseMirror should not treat its click as a selection.
-          stopEvent: (event: Event) => (event.target as HTMLElement)?.closest?.('button') !== null,
-          ignoreMutation: () => true,
-        };
-      };
+      return nodeView;
     },
   });
 }
