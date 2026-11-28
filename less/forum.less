@@ -633,10 +633,16 @@ html.Guide-readingOpen body {
 .Guide-readingStep {
   overflow-y: auto;
   max-width: 680px;
-  outline: none;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+// It takes focus so screen readers announce each step; it is not a control, so no ring (themes draw one on :focus-visible).
+.Guide-reading .Guide-readingStep:focus,
+.Guide-reading .Guide-readingStep:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .Guide-readingWhere {
