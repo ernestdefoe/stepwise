@@ -1,0 +1,107 @@
+{
+    "name": "ernestdefoe/stepwise",
+    "description": "Step-by-step guides in Flarum posts: tools and materials, steps in groups with time and cost, tips and warnings, a full-screen reading mode that remembers your place, and a guide library. Works with Scribe, FoF Rich Text and the plain composer.",
+    "keywords": [
+        "flarum",
+        "flarum-extension",
+        "guides",
+        "tutorials",
+        "how-to",
+        "step-by-step",
+        "schema.org"
+    ],
+    "type": "flarum-extension",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Ernest Defoe",
+            "email": "ernestdefoe@gmail.com"
+        }
+    ],
+    "homepage": "https://github.com/ernestdefoe/stepwise",
+    "support": {
+        "issues": "https://github.com/ernestdefoe/stepwise/issues",
+        "source": "https://github.com/ernestdefoe/stepwise"
+    },
+    "funding": [
+        {
+            "type": "other",
+            "url": "https://buymeacoffee.com/ernestdefoe"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "flarum/core": "^2.0",
+        "intervention/image": "^3.0"
+    },
+    "require-dev": {
+        "ernestdefoe/scribe": "^1.4",
+        "flarum/bbcode": "^2.0",
+        "flarum/markdown": "^2.0",
+        "flarum/phpstan": "^2.0",
+        "flarum/tags": "^2.0",
+        "flarum/testing": "^2.0"
+    },
+    "suggest": {
+        "ernestdefoe/scribe": "Write guides in Scribe's editor.",
+        "fof/rich-text": "Write guides in FoF Rich Text.",
+        "flarum/tags": "Filter the guide library by tag."
+    },
+    "autoload": {
+        "psr-4": {
+            "ErnestDefoe\\Stepwise\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ErnestDefoe\\Stepwise\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "flarum-extension": {
+            "title": "Stepwise",
+            "category": "feature",
+            "optional-dependencies": [
+                "ernestdefoe/scribe",
+                "fof/rich-text",
+                "flarum/markdown",
+                "flarum/bbcode",
+                "flarum/tags"
+            ],
+            "icon": {
+                "name": "fas fa-list-check",
+                "backgroundColor": "#3f6b5c",
+                "color": "#fff"
+            }
+        },
+        "flarum-cli": {
+            "modules": {
+                "js": true,
+                "css": true,
+                "locale": true
+            }
+        }
+    },
+    "scripts": {
+        "test": [
+            "@test:unit",
+            "@test:integration"
+        ],
+        "test:unit": "phpunit -c tests/phpunit.unit.xml",
+        "test:integration": "phpunit -c tests/phpunit.integration.xml",
+        "test:setup": "@php tests/integration/setup.php",
+        "analyse:phpstan": "phpstan analyse"
+    },
+    "scripts-descriptions": {
+        "test": "Runs all tests.",
+        "test:unit": "Runs all unit tests.",
+        "test:integration": "Runs all integration tests.",
+        "test:setup": "Sets up a database for use with integration tests. Execute this only once.",
+        "analyse:phpstan": "Run static analysis"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "beta",
+    "prefer-stable": true
+}
