@@ -75,6 +75,11 @@ class ProgressTest extends TestCase
         $this->json($this->save(['done' => [1, 2, 3], 'step' => 3]), 201);
         $this->assertSame(1, $this->database()->table('guide_progress')->count());
         $this->assertTrue($this->progress(2)['completed']);
+
+        // Clearing every tick (Start over) is a save with no steps done, not an error.
+        $this->json($this->save(['done' => [], 'step' => 1]), 201);
+        $this->assertSame(0, $this->progress(2)['done']);
+        $this->assertFalse($this->progress(2)['completed']);
     }
 
     #[Test]

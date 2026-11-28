@@ -81,7 +81,7 @@ class ProgressResource extends AbstractDatabaseResource
             Schema\Integer::make('postId')->writableOnCreate()->requiredOnCreate()->min(1),
             Schema\Integer::make('position')->writableOnCreate()->requiredOnCreate()->min(0)->max(65535),
             Schema\Integer::make('step')->writableOnCreate()->requiredOnCreate()->min(1)->max(65535),
-            Schema\Arr::make('done')->writableOnCreate()->requiredOnCreate()->rule('max:200')->rule('array'),
+            Schema\Arr::make('done')->writableOnCreate()->rule('present')->rule('array')->rule('max:200'),
             Schema\Str::make('fingerprint')->writableOnCreate()->requiredOnCreate()->regex('/^[0-9a-z-]{1,16}$/'),
             Schema\DateTime::make('completedAt')->nullable(),
             Schema\DateTime::make('updatedAt'),
