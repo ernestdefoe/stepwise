@@ -45,7 +45,7 @@ const classOf = (exported: any) => (exported?.prototype ? exported : exported?.d
  * while Scribe is active — see scribeEditorActive().)
  */
 export function registerWithScribe(): void {
-  if (typeof flarum === 'undefined' || !flarum.reg) return;
+  if (typeof flarum === 'undefined' || !flarum.reg || !('ernestdefoe-scribe' in flarum.extensions)) return;
 
   hook('ernestdefoe-scribe', 'registry', (scribe: any) => {
     scribe.registerExtension?.(({ Node }: any) => guideNode(Node));
@@ -70,7 +70,7 @@ export function registerWithScribe(): void {
  * when that chunk loads, before the first editor is built from it.
  */
 export function registerWithRichText(): void {
-  if (typeof flarum === 'undefined' || !flarum.reg) return;
+  if (typeof flarum === 'undefined' || !flarum.reg || !(RICH_TEXT in flarum.extensions)) return;
 
   hook(RICH_TEXT, 'common/tiptap/TiptapEditorDriver', (exported: any) => {
     extend(classOf(exported).prototype, 'buildExtensions', function (items: any) {

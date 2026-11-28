@@ -43,9 +43,13 @@ class ReindexCommand extends AbstractCommand
             }
         });
 
-        // Cards whose post was deleted without an event (a direct database delete).
-        GuideCard::query()->whereDoesntHave('post')->select('post_id')->distinct()->orderBy('post_id')
-            ->chunk(500, fn ($cards) => $cards->each(fn (GuideCard $card) => $this->indexer->forget($card->post_id)));
+        // Cards whose post was deleted without an event (a direct database delete). Each pass
+        // deletes what it read, so the next pass asks again from the start (no offset to skip).
+        while ($orphans = GuideCard::query()->whereDoesntHave('post')->distinct()->limit(500)->pluck('post_id')->all()) {
+            foreach ($orphans as $postId) {
+                $this->indexer->forget((int) $postId);
+            }
+        }
 
         $this->info("Indexed $count guides.");
 

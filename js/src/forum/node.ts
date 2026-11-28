@@ -2,8 +2,6 @@ import app from 'flarum/forum/app';
 import { trans } from '../common/trans';
 import { NODE } from '../common/scribeButton';
 
-export { NODE };
-
 /**
  * The guide block inside a WYSIWYG editor: Scribe and FoF Rich Text are both
  * TipTap, so both get this one node.

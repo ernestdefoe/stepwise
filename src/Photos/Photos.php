@@ -190,21 +190,6 @@ class Photos
     }
 
     /**
-     * A post was edited or deleted: the photos it brought in that it no longer
-     * shows are pruned (or handed to a remix that still shows them).
-     *
-     * @param list<string> $keep the photos the post still shows
-     */
-    public function release(int $postId, array $keep = []): void
-    {
-        $names = GuidePhoto::query()->where('post_id', $postId)->pluck('name')->all();
-
-        if ($names = array_values(array_diff($names, $keep))) {
-            $this->prune($names);
-        }
-    }
-
-    /**
      * Delete each photo no guide shows any more; one still shown by another
      * post (a remix) is handed to that post instead. By file name, never full
      * URL: a forum that moved to a new address still has the old one in its posts.
@@ -255,11 +240,30 @@ class Photos
 
     /**
      * Uploads past their grace period that never made it into a saved post, and
-     * photos whose guides are all gone (a deleted discussion takes its posts and
-     * their cards with it, without a per-post event). Bounded per run; the daily
-     * schedule (stepwise:prune-photos) comes back for the rest.
+     * photos no guide shows any more (an edit that dropped them, a deleted post, a
+     * deleted discussion, which takes its posts and cards without a per-post
+     * event). A batch at a time until none are left; run by the daily schedule
+     * (stepwise:prune-photos), never inside a request.
      */
-    public function pruneAbandoned(int $limit = 200): int
+    public function pruneAbandoned(int $batch = 200): int
+    {
+        $deleted = 0;
+
+        while ($names = $this->abandoned($batch)) {
+            $gone = $this->prune($names);
+            $deleted += $gone;
+
+            // Everything left in the batch was handed to a guide that still shows it.
+            if ($gone === 0) {
+                break;
+            }
+        }
+
+        return $deleted;
+    }
+
+    /** @return list<string> */
+    private function abandoned(int $limit): array
     {
         $unattached = GuidePhoto::query()
             ->whereNull('post_id')
@@ -277,8 +281,6 @@ class Photos
             ->pluck('name')
             ->all();
 
-        $names = array_merge($unattached, $orphans);
-
-        return $names ? $this->prune($names) : 0;
+        return array_values(array_merge($unattached, $orphans));
     }
 }

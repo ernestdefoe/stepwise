@@ -14,7 +14,7 @@ export const BUTTON = {
 };
 
 export function onScribe(handler: (scribe: any) => void): void {
-  if (typeof flarum === 'undefined' || !flarum.reg) return;
+  if (typeof flarum === 'undefined' || !flarum.reg || !('ernestdefoe-scribe' in flarum.extensions)) return;
 
   flarum.reg.onLoad('ernestdefoe-scribe', 'registry', handler);
 }

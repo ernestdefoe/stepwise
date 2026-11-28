@@ -43,7 +43,6 @@ class GuideCard extends AbstractModel
         'total_seconds' => 'integer',
         'cost_minor' => 'integer',
         'step_count' => 'integer',
-        'group_count' => 'integer',
         'based_on_post_id' => 'integer',
     ];
 

@@ -97,7 +97,8 @@ return [
         ->default('ernestdefoe-stepwise.photo_max_px', 1600)
         ->serializeToForum('stepwiseCurrency', 'ernestdefoe-stepwise.currency')
         ->serializeToForum('stepwiseImageUrls', 'ernestdefoe-stepwise.image_urls', 'boolval')
-        ->serializeToForum('stepwisePhotoMaxMb', 'ernestdefoe-stepwise.photo_max_mb', 'intval'),
+        // Clamped as PhotoValidator clamps it, so the form never refuses what the server would take.
+        ->serializeToForum('stepwisePhotoMaxMb', 'ernestdefoe-stepwise.photo_max_mb', fn ($value) => min(50, max(1, (int) $value))),
 
     new Extend\Locales(__DIR__.'/locale'),
 

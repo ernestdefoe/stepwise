@@ -88,6 +88,22 @@ class PhotosTest extends TestCase
     }
 
     #[Test]
+    public function a_photo_an_edit_drops_is_deleted_by_the_daily_prune_not_the_request(): void
+    {
+        $url = $this->json($this->upload(2), 201)['data']['attributes']['url'];
+        $postId = (int) $this->json($this->post(2, $url), 201)['data']['id'];
+
+        $this->json($this->send($this->request('PATCH', "/api/posts/$postId", [
+            'authenticatedAs' => 1,
+            'json' => ['data' => ['type' => 'posts', 'id' => (string) $postId, 'attributes' => ['content' => "[guide]\n".self::guide('No photo now')."\n[/guide]"]]],
+        ])));
+        $this->assertSame(1, $this->database()->table('guide_photos')->count(), 'kept until the prune runs');
+
+        $this->assertSame(1, $this->app()->getContainer()->make(\ErnestDefoe\Stepwise\Photos\Photos::class)->pruneAbandoned());
+        $this->assertSame(0, $this->database()->table('guide_photos')->count());
+    }
+
+    #[Test]
     public function web_addresses_can_be_turned_off_for_new_images(): void
     {
         $this->setting('ernestdefoe-stepwise.image_urls', '0');

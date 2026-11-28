@@ -16,9 +16,9 @@ use Illuminate\Database\ConnectionInterface;
  *
  * A post's rows are replaced wholesale whenever its content is saved: its
  * guides are read by the same Blocks/Guide code that renders them, so the
- * library can never list a title the card itself would not show. Photos follow
- * the index: the ones the post shows become its own, the ones it stopped
- * showing go unless another guide still shows them.
+ * library can never list a title the card itself would not show. The photos
+ * the post shows become its own; the ones it stopped showing are left to the
+ * daily prune (Photos::pruneAbandoned).
  */
 class Indexer
 {
@@ -48,9 +48,9 @@ class Indexer
             }
         });
 
-        $shown = array_values(array_unique($shown));
-        $this->photos->release($postId, $shown);
-        $this->photos->attach($postId, $shown);
+        // The post claims the uploads it now shows. Photos it stopped showing are deleted by
+        // the daily stepwise:prune-photos, never inside the request that saved the post.
+        $this->photos->attach($postId, array_values(array_unique($shown)));
 
         return $guides;
     }

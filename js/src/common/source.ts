@@ -76,10 +76,6 @@ export function emptyStep(): Step {
   return { text: '', notes: [], images: [] };
 }
 
-export function emptyGroup(title = ''): Group {
-  return { title, time: '', cost: '', steps: [emptyStep()] };
-}
-
 /** "Prepare the hole [15m] [$2]:" → its title and estimate; null for any other line. */
 export function heading(line: string): { title: string; time: string; cost: string } | null {
   if (!line.endsWith(':') || line.length > 120) return null;

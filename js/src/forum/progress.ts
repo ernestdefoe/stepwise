@@ -84,27 +84,37 @@ export function load(postId: number, position: number): Promise<Place | null> {
 }
 
 async function fetchQueued(): Promise<void> {
-  const ids = [...queued].slice(0, 50);
+  const ids = [...queued];
   queued = new Set();
   flight = null;
   retryPending();
 
-  try {
-    const res = await app.request<ApiList<CardProgress>>({
+  // Every card of these posts, page by page: a post can hold several guides.
+  for (let i = 0; i < ids.length; i += 20) {
+    const post = ids.slice(i, i + 20).join(',');
+    for (let offset = 0; offset < 1000; offset += 50) {
+      const page = await fetchPage(post, offset);
+      for (const { attributes: a } of page.data) {
+        const p = a.progress;
+        known.set(keyOf(a.postId, a.position), p ? { step: p.step, done: p.steps ?? [], fingerprint: p.fingerprint, completed: p.completed } : null);
+      }
+      if (!page.links?.next) break;
+    }
+  }
+}
+
+/** One page of the reader's progress for some posts: only the three fields this needs. */
+function fetchPage(post: string, offset: number): Promise<ApiList<CardProgress>> {
+  return app
+    .request<ApiList<CardProgress>>({
       method: 'GET',
       url: `${app.forum.attribute('apiUrl')}/guide-cards`,
-      params: { filter: { post: ids.join(',') }, page: { limit: 50, total: 0 } },
+      params: { filter: { post }, fields: { 'guide-cards': 'postId,position,progress' }, page: { offset, limit: 50, total: 0 } },
       errorHandler: () => {
         /* Progress is a convenience: the guide still reads without it. */
       },
-    });
-    for (const { attributes: a } of res?.data ?? []) {
-      const p = a.progress;
-      known.set(keyOf(a.postId, a.position), p ? { step: p.step, done: p.steps ?? [], fingerprint: p.fingerprint, completed: p.completed } : null);
-    }
-  } catch {
-    /* Shown as not started; the next page asks again. */
-  }
+    })
+    .catch(() => ({ data: [] }));
 }
 
 /* ─── saving: debounced per guide, retried after a failure ─── */
