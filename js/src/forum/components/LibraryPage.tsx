@@ -39,6 +39,20 @@ function t(key: string, params: Record<string, any> = {}): string {
   return extractText(app.translator.trans(`ernestdefoe-stepwise.forum.library.${key}`, params));
 }
 
+/**
+ * A native select in Flarum's own Select markup (wrapper + caret), which sizes and
+ * aligns it like every other select. Options stay an ordered array: core's Select
+ * takes an object, whose numeric keys the browser would re-sort.
+ */
+function selectBox(select: Mithril.Children, className: string) {
+  return (
+    <span className={`Select ${className}`}>
+      {select}
+      <i className="icon fas fa-sort Select-caret" aria-hidden="true" />
+    </span>
+  );
+}
+
 export function duration(seconds: number): string {
   const units: [number, string][] = [
     [86400, 'days'],
@@ -204,9 +218,9 @@ export default class LibraryPage extends Page {
 
   /** Option values are strings, so the browser never re-sorts them (numeric object keys sort first). */
   select(key: string, label: string, options: string[][]) {
-    return (
+    return selectBox(
       <select
-        className="FormControl LibraryPage-filter"
+        className="Select-input FormControl"
         aria-label={label}
         value={this.filters[key]}
         onchange={(e: Event) => this.set(key, (e.target as HTMLSelectElement).value)}
@@ -215,7 +229,8 @@ export default class LibraryPage extends Page {
         {options.map(([value, text]) => (
           <option value={value}>{text}</option>
         ))}
-      </select>
+      </select>,
+      'LibraryPage-filter'
     );
   }
 
@@ -235,9 +250,9 @@ export default class LibraryPage extends Page {
   }
 
   sortSelect() {
-    return (
+    return selectBox(
       <select
-        className="FormControl LibraryPage-sort"
+        className="Select-input FormControl"
         aria-label={t('sort')}
         value={this.sort}
         onchange={(e: Event) => {
@@ -248,7 +263,8 @@ export default class LibraryPage extends Page {
         {SORTS.map((sort) => (
           <option value={sort}>{t(`sort_${sort.replace('-', '')}`)}</option>
         ))}
-      </select>
+      </select>,
+      'LibraryPage-sort'
     );
   }
 

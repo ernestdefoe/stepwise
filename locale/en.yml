@@ -27,6 +27,8 @@ ernestdefoe-stepwise:
     form:
       title_new: Write a guide
       title_edit: Edit guide
+      title_remix: Remix this guide
+      remix_start: Start my version
       tab_overview: Overview
       tab_needs: You'll need
       tab_steps: Steps

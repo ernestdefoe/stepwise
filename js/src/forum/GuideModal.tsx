@@ -15,6 +15,8 @@ export interface GuideModalAttrs extends IInternalModalAttrs {
   body?: string;
   /** Receives the block's text (without the [guide] wrapper). */
   onsubmit: (body: string) => void;
+  /** 'remix': a copy of someone's guide, about to become the member's own. */
+  mode?: 'remix';
 }
 
 type Tab = 'overview' | 'needs' | 'steps';
@@ -83,7 +85,7 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
   }
 
   title() {
-    return t(this.attrs.body ? 'title_edit' : 'title_new');
+    return t(this.attrs.mode === 'remix' ? 'title_remix' : this.attrs.body ? 'title_edit' : 'title_new');
   }
 
   newGroup(): GroupRow {
@@ -120,7 +122,7 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
       <div className="Modal-footer GuideModal-footer">
         <span className="GuideModal-summary">{t('summary', { count: this.stepCount() })}</span>
         <Button type="submit" className="Button Button--primary" disabled={!!this.uploading}>
-          {t(this.attrs.body ? 'save' : 'insert')}
+          {t(this.attrs.mode === 'remix' ? 'remix_start' : this.attrs.body ? 'save' : 'insert')}
         </Button>
       </div>,
     ];
@@ -186,18 +188,21 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
         {this.field(
           'guide-difficulty',
           t('difficulty'),
-          <select
-            id="guide-difficulty"
-            className="FormControl"
-            value={d.difficulty}
-            onchange={(e: Event) => (d.difficulty = (e.target as HTMLSelectElement).value)}
-          >
-            {levels.map((level) => (
-              <option value={level}>
-                {level ? extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.level_${level}`)) : t('difficulty_none')}
-              </option>
-            ))}
-          </select>
+          <span className="Select">
+            <select
+              id="guide-difficulty"
+              className="Select-input FormControl"
+              value={d.difficulty}
+              onchange={(e: Event) => (d.difficulty = (e.target as HTMLSelectElement).value)}
+            >
+              {levels.map((level) => (
+                <option value={level}>
+                  {level ? extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.level_${level}`)) : t('difficulty_none')}
+                </option>
+              ))}
+            </select>
+            <i className="icon fas fa-sort Select-caret" aria-hidden="true" />
+          </span>
         )}
         {this.field(
           'guide-time',
@@ -360,20 +365,23 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
     if (!others.length) return null;
 
     return (
-      <select
-        className="FormControl GuideModal-moveTo"
-        aria-label={t('move_to')}
-        onchange={(e: Event) => {
-          const target = this.groups.find((g) => String(g.key) === (e.target as HTMLSelectElement).value);
-          if (target) target.steps.push(...group.steps.splice(index, 1));
-          if (!group.steps.length) group.steps.push(this.newStep());
-        }}
-      >
-        <option value="">{t('move_to')}</option>
-        {others.map((g) => (
-          <option value={String(g.key)}>{g.title.trim() || t('group_placeholder', { n: this.groups.indexOf(g) + 1 })}</option>
-        ))}
-      </select>
+      <span className="Select GuideModal-moveTo">
+        <select
+          className="Select-input FormControl"
+          aria-label={t('move_to')}
+          onchange={(e: Event) => {
+            const target = this.groups.find((g) => String(g.key) === (e.target as HTMLSelectElement).value);
+            if (target) target.steps.push(...group.steps.splice(index, 1));
+            if (!group.steps.length) group.steps.push(this.newStep());
+          }}
+        >
+          <option value="">{t('move_to')}</option>
+          {others.map((g) => (
+            <option value={String(g.key)}>{g.title.trim() || t('group_placeholder', { n: this.groups.indexOf(g) + 1 })}</option>
+          ))}
+        </select>
+        <i className="icon fas fa-sort Select-caret" aria-hidden="true" />
+      </span>
     );
   }
 

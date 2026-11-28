@@ -784,7 +784,12 @@ html.Guide-readingOpen body {
 .GuideModal-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(~'min(160px, 100%)', 1fr));
-  gap: 0 12px;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  .Form-group {
+    margin-bottom: 0;
+  }
 }
 
 .GuideModal-list {
@@ -906,6 +911,13 @@ html.Guide-readingOpen body {
   font-size: 0.85em;
 }
 
+.GuideModal-photoRow,
+.GuideModal-row .Select,
+.GuideModal-row .Select-input {
+  // Flarum 2's .Form-group is a flex column: without this the row shrinks to its content.
+  width: 100%;
+}
+
 .GuideModal-photo .Form-group,
 .GuideModal-stepImage .Form-group {
   margin: 0;
@@ -965,10 +977,14 @@ html.Guide-readingOpen body {
   flex-wrap: wrap;
   gap: 8px;
 
-  .FormControl {
-    width: auto;
+  > .Select,
+  > .FormControl {
     flex: 1 1 140px;
     min-width: 0;
+  }
+
+  .Select-input {
+    width: 100%;
   }
 }
 

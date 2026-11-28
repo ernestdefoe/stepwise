@@ -82,15 +82,19 @@ function opening(body: string): string {
 
 /** Opens the form with the copy; what the member keeps starts a new discussion. */
 export default function remix(card: HTMLElement, post: Post): void {
-  openForm(serialize(fromCard(card, Number(post.id()))), (body) => {
-    flarum.reg
-      .asyncModuleImport('flarum/forum/components/DiscussionComposer')
-      .then((module: any) => {
-        app.composer.load(module.default || module, { user: app.session.user, originalContent: opening(body) });
-        app.composer.show();
-      })
-      .catch(() => {
-        app.alerts.show({ type: 'error' }, app.translator.trans('ernestdefoe-stepwise.forum.card.remix_failed'));
-      });
-  });
+  openForm(
+    serialize(fromCard(card, Number(post.id()))),
+    (body) => {
+      flarum.reg
+        .asyncModuleImport('flarum/forum/components/DiscussionComposer')
+        .then((module: any) => {
+          app.composer.load(module.default || module, { user: app.session.user, originalContent: opening(body) });
+          app.composer.show();
+        })
+        .catch(() => {
+          app.alerts.show({ type: 'error' }, app.translator.trans('ernestdefoe-stepwise.forum.card.remix_failed'));
+        });
+    },
+    'remix'
+  );
 }
