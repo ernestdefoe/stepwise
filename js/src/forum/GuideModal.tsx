@@ -6,8 +6,9 @@ import app from 'flarum/forum/app';
 import FormModal from 'flarum/common/components/FormModal';
 import type { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import Button from 'flarum/common/components/Button';
-import extractText from 'flarum/common/utils/extractText';
 import type Mithril from 'mithril';
+import { trans } from '../common/trans';
+import type { ApiItem } from '../common/api';
 import { emptyDraft, emptyStep, parse, serialize, type Draft, type NoteKind } from '../common/source';
 
 export interface GuideModalAttrs extends IInternalModalAttrs {
@@ -44,9 +45,8 @@ interface GroupRow {
 let seq = 0;
 const key = () => ++seq;
 
-function t(name: string, params?: Record<string, any>): string {
-  return extractText(app.translator.trans(`ernestdefoe-stepwise.lib.form.${name}`, params ?? {}));
-}
+const t = trans('ernestdefoe-stepwise.lib.form.');
+const cardText = trans('ernestdefoe-stepwise.forum.card.');
 
 /**
  * The form behind every editor's Guide button: the plain composer, FoF Rich
@@ -142,7 +142,7 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
     );
   }
 
-  text(id: string, value: string, set: (value: string) => void, attrs: Record<string, any> = {}) {
+  text(id: string, value: string, set: (value: string) => void, attrs: Record<string, unknown> = {}) {
     return <input id={id} className="FormControl" value={value} oninput={(e: InputEvent) => set((e.target as HTMLInputElement).value)} {...attrs} />;
   }
 
@@ -196,9 +196,7 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
               onchange={(e: Event) => (d.difficulty = (e.target as HTMLSelectElement).value)}
             >
               {levels.map((level) => (
-                <option value={level}>
-                  {level ? extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.level_${level}`)) : t('difficulty_none')}
-                </option>
+                <option value={level}>{level ? cardText(`level_${level}`) : t('difficulty_none')}</option>
               ))}
             </select>
             <i className="icon fas fa-sort Select-caret" aria-hidden="true" />
@@ -452,7 +450,12 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
     this.alertAttrs = null;
 
     app
-      .request<any>({ method: 'POST', url: app.forum.attribute('apiUrl') + '/guide-photos', serialize: (raw: FormData) => raw, body })
+      .request<ApiItem<{ url: string }>>({
+        method: 'POST',
+        url: app.forum.attribute('apiUrl') + '/guide-photos',
+        serialize: (raw: FormData) => raw,
+        body,
+      })
       .then((response) => set(response.data.attributes.url))
       .catch(() => {
         /* app.request already showed the error. */

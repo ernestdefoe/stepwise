@@ -14,7 +14,7 @@ use Illuminate\Database\Schema\Builder;
 $create = Migration::createTable('guide_photos', function (Blueprint $table) {
     $table->increments('id');
     $table->string('name', 40)->unique();
-    $table->unsignedInteger('user_id')->nullable();
+    $table->unsignedInteger('user_id')->nullable()->index();
     $table->unsignedInteger('post_id')->nullable()->index();
     $table->dateTime('created_at')->index();
 

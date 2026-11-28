@@ -1,5 +1,4 @@
-import app from 'flarum/forum/app';
-import extractText from 'flarum/common/utils/extractText';
+import { trans } from '../common/trans';
 import { parse } from '../common/source';
 
 /**
@@ -14,9 +13,7 @@ import { parse } from '../common/source';
  * it has not done by the time it returns, the diff throws away.
  */
 
-function label(key: string): string {
-  return extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.${key}`));
-}
+const label = trans('ernestdefoe-stepwise.forum.card.');
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);

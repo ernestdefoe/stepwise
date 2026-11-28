@@ -1,4 +1,11 @@
 import app from 'flarum/forum/app';
+import type { ApiList } from '../common/api';
+
+interface CardProgress {
+  postId: number;
+  position: number;
+  progress: { step: number; steps: number[]; fingerprint: string; completed: boolean } | null;
+}
 
 /**
  * Where a reader is in each guide: which steps are done, which step they are on.
@@ -83,7 +90,7 @@ async function fetchQueued(): Promise<void> {
   retryPending();
 
   try {
-    const res: any = await app.request({
+    const res = await app.request<ApiList<CardProgress>>({
       method: 'GET',
       url: `${app.forum.attribute('apiUrl')}/guide-cards`,
       params: { filter: { post: ids.join(',') }, page: { limit: 50, total: 0 } },
@@ -91,8 +98,7 @@ async function fetchQueued(): Promise<void> {
         /* Progress is a convenience: the guide still reads without it. */
       },
     });
-    for (const card of res?.data ?? []) {
-      const a = card.attributes;
+    for (const { attributes: a } of res?.data ?? []) {
       const p = a.progress;
       known.set(keyOf(a.postId, a.position), p ? { step: p.step, done: p.steps ?? [], fingerprint: p.fingerprint, completed: p.completed } : null);
     }
@@ -147,7 +153,14 @@ function send(postId: number, position: number, place: Place): void {
       },
     })
     .then(() => dropPending(postId, position))
-    .catch(() => {
+    .catch((error: { status?: number }) => {
+      // Only a failure that may pass next time waits (offline, a server error). A guide
+      // that is gone or a save the server refused (404, 422) is dropped, not retried forever.
+      const status = error?.status ?? 0;
+      if (status && status < 500) {
+        dropPending(postId, position);
+        return;
+      }
       const pending = read<Record<string, Place>>(PENDING) ?? {};
       pending[keyOf(postId, position)] = place;
       write(PENDING, pending);

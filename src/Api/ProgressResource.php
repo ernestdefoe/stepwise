@@ -108,7 +108,6 @@ class ProgressResource extends AbstractDatabaseResource
         $model->user_id = (int) $actor->id;
         $model->done = $done;
         $model->step = min($model->step, max(1, $card->step_count));
-        $model->started_at ??= $now;
         $model->completed_at = $card->step_count > 0 && count($done) >= $card->step_count ? ($model->completed_at ?? $now) : null;
 
         return $model;

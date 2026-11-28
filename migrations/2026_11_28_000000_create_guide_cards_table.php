@@ -20,7 +20,6 @@ return Migration::createTable('guide_cards', function (Blueprint $table) {
     $table->unsignedInteger('cost_minor')->nullable();
     $table->string('yields', 255)->nullable();
     $table->unsignedSmallInteger('step_count')->default(0);
-    $table->unsignedTinyInteger('group_count')->default(0);
     // A post id, not a foreign key: a remix outlives its original.
     $table->unsignedInteger('based_on_post_id')->nullable()->index();
 

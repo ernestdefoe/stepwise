@@ -39,7 +39,10 @@ export interface Draft {
   extra: string[];
 }
 
-const KEYS: Record<string, keyof Draft> = {
+type TextKey = 'title' | 'difficulty' | 'time' | 'cost' | 'yields' | 'image' | 'basedOn';
+type ListKey = 'before' | 'tools' | 'materials';
+
+const KEYS: Record<string, TextKey> = {
   title: 'title',
   difficulty: 'difficulty',
   time: 'time',
@@ -49,7 +52,7 @@ const KEYS: Record<string, keyof Draft> = {
   'based-on': 'basedOn',
 };
 
-const SECTIONS = ['before', 'tools', 'materials', 'steps'];
+const LISTS: string[] = ['before', 'tools', 'materials'];
 
 export function emptyDraft(): Draft {
   return {
@@ -121,7 +124,7 @@ export function parse(body: string): Draft {
       const kv = /^([a-z][a-z0-9-]{0,29})\s*:\s*(.*)$/i.exec(line);
       if (kv && (KEYS[kv[1].toLowerCase()] || seen)) {
         const key = KEYS[kv[1].toLowerCase()];
-        if (key) (draft as any)[key] = kv[2].trim();
+        if (key) draft[key] = kv[2].trim();
         else draft.extra.push(line);
         seen = true;
         continue;
@@ -133,8 +136,8 @@ export function parse(body: string): Draft {
       if (line !== '' || (description.length && description[description.length - 1] !== '')) description.push(line);
     } else if (state === 'steps') {
       if (line) stepLine(draft, line);
-    } else if (line && SECTIONS.includes(state)) {
-      (draft as any)[state].push(line.replace(/^[-*•+]\s+/, ''));
+    } else if (line && LISTS.includes(state)) {
+      draft[state as ListKey].push(line.replace(/^[-*•+]\s+/, ''));
     }
   }
 

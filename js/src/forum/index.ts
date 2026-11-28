@@ -1,6 +1,8 @@
 import app from 'flarum/forum/app';
 import { extend } from 'flarum/common/extend';
 import type ItemList from 'flarum/common/utils/ItemList';
+import type Mithril from 'mithril';
+import type ComposerState from 'flarum/forum/states/ComposerState';
 import CommentPost from 'flarum/forum/components/CommentPost';
 import TextEditor from 'flarum/common/components/TextEditor';
 import TextEditorButton from 'flarum/common/components/TextEditorButton';
@@ -25,7 +27,7 @@ function blockAt(text: string, cursor: number): { start: number; end: number; bo
 
 /** "Guides" in the forum's sidebar. String form: IndexSidebar may sit in a lazy chunk. */
 function addNavItem(): void {
-  extend('flarum/forum/components/IndexSidebar', 'navItems', function (items: ItemList<any>) {
+  extend('flarum/forum/components/IndexSidebar', 'navItems', function (items: ItemList<Mithril.Children>) {
     items.add(
       'ernestdefoe-stepwise',
       LinkButton.component(
@@ -43,7 +45,7 @@ function addNavItem(): void {
  * code is fetched by the first page that has a card on it.
  */
 function decorateCards(): void {
-  extend(CommentPost.prototype, 'refreshContent', function (this: any) {
+  extend(CommentPost.prototype, 'refreshContent', function (this: CommentPost) {
     const element = this.element as HTMLElement;
     if (element?.querySelector('.Guide:not(.Guide--source)')) import('./card').then((card) => card.default(element, this.attrs.post));
   });
@@ -56,7 +58,7 @@ function decorateCards(): void {
  */
 function registerPreview(): void {
   let preview: ((source: HTMLElement) => void) | null = null;
-  (window as any).ernestdefoeStepwise = {
+  (window as unknown as { ernestdefoeStepwise: { preview(source: HTMLElement): void } }).ernestdefoeStepwise = {
     preview: (source: HTMLElement) => preview?.(source),
   };
 
@@ -72,10 +74,12 @@ function registerPreview(): void {
  * runs: Scribe's registry supplies its own button there.
  */
 function addComposerButton(): void {
-  extend(TextEditor.prototype, 'toolbarItems', function (this: any, items: ItemList<any>) {
+  extend(TextEditor.prototype, 'toolbarItems', function (this: TextEditor, items: ItemList<Mithril.Children>) {
     const insert = () => {
-      const editor = this.attrs.composer.editor;
-      const textarea: HTMLTextAreaElement | null = editor?.el instanceof HTMLTextAreaElement ? editor.el : null;
+      const editor = (this.attrs as unknown as { composer: ComposerState }).composer.editor!;
+      // The plain composer's driver keeps its textarea on `el` (not part of the driver interface).
+      const el = (editor as unknown as { el?: Element }).el;
+      const textarea = el instanceof HTMLTextAreaElement ? el : null;
 
       // In a plain textarea, a cursor inside an existing block edits that block.
       const existing = textarea ? blockAt(textarea.value, textarea.selectionStart) : null;
@@ -83,7 +87,7 @@ function addComposerButton(): void {
       openForm(existing?.body, (body) => {
         const block = `[guide]\n${body}\n[/guide]`;
         if (existing) {
-          editor.insertBetween(existing.start, existing.end, block);
+          editor.insertBetween(existing.start, existing.end, block, false);
           return;
         }
         // On a line of its own: FoF Rich Text only reads the block there.

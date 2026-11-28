@@ -44,7 +44,11 @@ class PhotoValidator extends AbstractImageValidator
 
     protected function assertFileMimes(UploadedFileInterface $file): void
     {
-        $info = @getimagesizefromstring((string) $file->getStream());
+        // The type is in the first bytes; a photo's EXIF block can push a JPEG's frame header past 64 KB.
+        $stream = $file->getStream();
+        $stream->rewind();
+        $info = @getimagesizefromstring($stream->read(262144));
+        $stream->rewind();
 
         if ($info === false || ! in_array($info[2], self::TYPES, true)) {
             $this->raise('mimes', [':values' => implode(', ', $this->getAllowedTypes())]);

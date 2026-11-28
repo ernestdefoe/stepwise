@@ -28,7 +28,7 @@ class QueryCountTest extends TestCase
         for ($i = $from; $i <= $to; $i++) {
             $discussions[] = ['id' => $i, 'title' => "Guide $i", 'created_at' => $old, 'user_id' => 2, 'first_post_id' => $i, 'comment_count' => 1, 'last_post_number' => 1];
             $posts[] = ['id' => $i, 'discussion_id' => $i, 'number' => 1, 'created_at' => $old, 'user_id' => 2, 'type' => 'comment', 'content' => self::stored(self::guide("Guide $i"))];
-            $progress[] = ['user_id' => 2, 'post_id' => $i, 'position' => 0, 'done' => '[1]', 'step' => 2, 'fingerprint' => 'x', 'started_at' => $old, 'updated_at' => $old];
+            $progress[] = ['user_id' => 2, 'post_id' => $i, 'position' => 0, 'done' => '[1]', 'step' => 2, 'fingerprint' => 'x', 'updated_at' => $old];
         }
         $this->prepareDatabase(($from === 1 ? [User::class => [$this->normalUser()]] : []) + [Discussion::class => $discussions, Post::class => $posts, 'guide_progress' => $progress]);
         $this->index(range($from, $to));

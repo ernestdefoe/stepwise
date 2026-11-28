@@ -1,5 +1,5 @@
 import app from 'flarum/forum/app';
-import { emptyDraft, serialize, type Draft } from '../common/source';
+import { emptyDraft, serialize, type Draft, type NoteKind } from '../common/source';
 import type Post from 'flarum/common/models/Post';
 import { ELEMENT, openForm } from './node';
 import { scribeEditorActive } from './scribe';
@@ -57,7 +57,7 @@ export function fromCard(card: HTMLElement, postId: number): Draft {
       notes: Array.from(step.querySelectorAll<HTMLElement>('.Guide-note'), (note) => {
         const copy = note.cloneNode(true) as HTMLElement;
         copy.querySelector('.Guide-noteLabel')?.remove();
-        return { kind: (/Guide-note--(tip|warning|note)/.exec(note.className)?.[1] ?? 'note') as any, text: text(copy) };
+        return { kind: (/Guide-note--(tip|warning|note)/.exec(note.className)?.[1] ?? 'note') as NoteKind, text: text(copy) };
       }),
     })),
   }));
@@ -85,12 +85,12 @@ export default function remix(card: HTMLElement, post: Post): void {
   openForm(
     serialize(fromCard(card, Number(post.id()))),
     (body) => {
-      flarum.reg
-        .asyncModuleImport('flarum/forum/components/DiscussionComposer')
-        .then((module: any) => {
-          app.composer.load(module.default || module, { user: app.session.user, originalContent: opening(body) });
-          app.composer.show();
+      app.composer
+        .load(() => flarum.reg.asyncModuleImport('flarum/forum/components/DiscussionComposer'), {
+          user: app.session.user,
+          originalContent: opening(body),
         })
+        .then(() => app.composer.show())
         .catch(() => {
           app.alerts.show({ type: 'error' }, app.translator.trans('ernestdefoe-stepwise.forum.card.remix_failed'));
         });

@@ -1,5 +1,4 @@
-import app from 'flarum/forum/app';
-import extractText from 'flarum/common/utils/extractText';
+import { trans } from '../common/trans';
 
 /**
  * One-click step timers: `[30m]` in a step becomes a button that counts down,
@@ -7,9 +6,7 @@ import extractText from 'flarum/common/utils/extractText';
  * and by reading mode.
  */
 
-function t(key: string, params?: Record<string, string>): string {
-  return extractText(app.translator.trans(`ernestdefoe-stepwise.forum.timer.${key}`, params ?? {}));
-}
+const t = trans('ernestdefoe-stepwise.forum.timer.');
 
 let audio: AudioContext | null = null;
 

@@ -16,19 +16,6 @@ class Labels
 {
     public const CURRENCY = 'ernestdefoe-stepwise.currency';
 
-    /**
-     * 🚨 What a reader sees when no language pack carries our strings: the
-     * translator answers a missing key with the key itself, and
-     * "ernestdefoe-stepwise.forum.card.time" is not a word.
-     */
-    private const ENGLISH = [
-        'difficulty' => 'Difficulty', 'time' => 'Time', 'cost' => 'Cost', 'yields' => 'Result',
-        'before' => 'Before you start', 'needs' => "You'll need", 'tools' => 'Tools', 'materials' => 'Materials', 'steps' => 'Steps',
-        'based_on' => 'Based on another guide', 'tip' => 'Tip:', 'warning' => 'Warning:', 'note' => 'Note:',
-        'level_1' => 'Easy', 'level_2' => 'Moderate', 'level_3' => 'Hard', 'level_4' => 'Expert',
-        'duration.days' => '{count} d', 'duration.hours' => '{count} h', 'duration.minutes' => '{count} min', 'duration.seconds' => '{count} s',
-    ];
-
     public function __construct(private readonly TranslatorInterface $translator, private readonly SettingsRepositoryInterface $settings)
     {
     }
@@ -75,16 +62,14 @@ class Labels
         return preg_match('/^[A-Z]{3}$/', $code) ? $code : 'USD';
     }
 
-    /** @param array<string, int> $parameters */
+    /**
+     * The reader's words. Core falls back to English for a language that lacks
+     * a key, and this extension always ships English (locale/en.yml).
+     *
+     * @param array<string, int> $parameters
+     */
     private function trans(string $key, array $parameters = []): string
     {
-        $id = 'ernestdefoe-stepwise.forum.card.'.$key;
-        $text = (string) $this->translator->trans($id, $parameters);
-
-        if ($text === $id || $text === '') {
-            $text = str_replace('{count}', (string) ($parameters['count'] ?? ''), self::ENGLISH[$key] ?? $key);
-        }
-
-        return $text;
+        return (string) $this->translator->trans('ernestdefoe-stepwise.forum.card.'.$key, $parameters);
     }
 }

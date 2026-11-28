@@ -26,7 +26,7 @@ class ProgressBatch
         $this->requests = new WeakMap();
     }
 
-    /** @return \Closure(): ?array{step: int, done: int, completed: bool} */
+    /** @return \Closure(): ?array{step: int, done: int, completed: bool, fingerprint: string, steps: list<int>} */
     public function defer(ServerRequestInterface $request, User $actor, GuideCard $card): \Closure
     {
         $state = $this->requests[$request] ?? ['queued' => [], 'loaded' => null];

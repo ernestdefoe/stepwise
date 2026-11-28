@@ -255,33 +255,29 @@ class Photos
 
     /**
      * Uploads past their grace period that never made it into a saved post, and
-     * photos whose guides are all gone (a deleted discussion takes its posts
-     * and their cards with it, without a per-post event). Bounded per run; the
-     * schedule comes back.
-     *
-     * @param int|null $userId only this member's unattached uploads (the upload endpoint tidies up after its caller)
+     * photos whose guides are all gone (a deleted discussion takes its posts and
+     * their cards with it, without a per-post event). Bounded per run; the daily
+     * schedule (stepwise:prune-photos) comes back for the rest.
      */
-    public function pruneAbandoned(?int $userId = null, int $limit = 200): int
+    public function pruneAbandoned(int $limit = 200): int
     {
-        $names = GuidePhoto::query()
+        $unattached = GuidePhoto::query()
             ->whereNull('post_id')
             ->where('created_at', '<', Carbon::now()->subHours(self::GRACE_HOURS))
-            ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->orderBy('id')
             ->limit($limit)
             ->pluck('name')
             ->all();
 
-        if ($userId === null) {
-            $orphans = GuidePhoto::query()
-                ->whereNotNull('post_id')
-                ->whereNotIn('name', GuideTerm::query()->select('term')->where('kind', GuideTerm::PHOTO))
-                ->orderBy('id')
-                ->limit($limit)
-                ->pluck('name')
-                ->all();
-            $names = array_merge($names, $orphans);
-        }
+        $orphans = GuidePhoto::query()
+            ->whereNotNull('post_id')
+            ->whereNotIn('name', GuideTerm::query()->select('term')->where('kind', GuideTerm::PHOTO))
+            ->orderBy('id')
+            ->limit($limit)
+            ->pluck('name')
+            ->all();
+
+        $names = array_merge($unattached, $orphans);
 
         return $names ? $this->prune($names) : 0;
     }

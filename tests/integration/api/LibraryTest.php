@@ -120,6 +120,14 @@ class LibraryTest extends TestCase
         $this->assertContains('Renamed guide', $this->titles());
         $this->assertNotContains('Fresh guide', $this->titles());
 
+        // Editing the guide out of the post takes it out of the library.
+        $this->json($this->send($this->request('PATCH', "/api/posts/$postId", [
+            'authenticatedAs' => 1,
+            'json' => ['data' => ['type' => 'posts', 'id' => (string) $postId, 'attributes' => ['content' => 'No guide here any more.']]],
+        ])));
+        $this->assertNotContains('Renamed guide', $this->titles('', 1));
+        $this->assertSame(0, $this->database()->table('guide_cards')->where('post_id', $postId)->count());
+
         $this->send($this->request('DELETE', "/api/posts/$postId", ['authenticatedAs' => 1]));
         $this->assertNotContains('Renamed guide', $this->titles('', 1));
         $this->assertSame(0, $this->database()->table('guide_terms')->whereNotIn('card_id', $this->database()->table('guide_cards')->select('id'))->count());

@@ -15,12 +15,11 @@ use Illuminate\Database\Schema\Blueprint;
 return Migration::createTable('guide_progress', function (Blueprint $table) {
     $table->increments('id');
     $table->unsignedInteger('user_id');
-    $table->unsignedInteger('post_id');
+    $table->unsignedInteger('post_id')->index();
     $table->unsignedSmallInteger('position');
     $table->string('done', 1000);
     $table->unsignedSmallInteger('step')->default(1);
     $table->string('fingerprint', 16);
-    $table->dateTime('started_at');
     $table->dateTime('completed_at')->nullable();
     $table->dateTime('updated_at');
 

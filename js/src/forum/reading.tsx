@@ -54,7 +54,7 @@ class ReadingMode extends Component<Attrs> {
   steps: Step[] = [];
   finished = false;
   needsOpen = false;
-  private lock: any = null;
+  private lock: WakeLockSentinel | null = null;
   private swipeX: number | null = null;
   private returnFocus: Element | null = null;
 
@@ -96,11 +96,10 @@ class ReadingMode extends Component<Attrs> {
 
   /** Keep the screen on while a guide is open (Screen Wake Lock), again after the tab comes back. */
   wake = () => {
-    const wakeLock = (navigator as any).wakeLock;
-    if (!wakeLock || document.visibilityState !== 'visible') return;
-    wakeLock
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    navigator.wakeLock
       .request('screen')
-      .then((lock: any) => (this.lock = lock))
+      .then((lock) => (this.lock = lock))
       .catch(() => {
         /* Not allowed here (battery saver, an iframe): the screen dims as usual. */
       });
@@ -200,7 +199,7 @@ class ReadingMode extends Component<Attrs> {
   }
 
   header(title: string) {
-    const awake = !!(navigator as any).wakeLock;
+    const awake = 'wakeLock' in navigator;
 
     return (
       <div className="Guide-readingTop">

@@ -19,7 +19,8 @@ use s9e\TextFormatter\Configurator\Items\Tag;
  * 🚨 The parser does not understand the guide. It only marks where one is.
  * Render reads the text and builds the card at render time, so a parse that
  * fails cannot lose a post's content, labels follow the READER's language, and
- * s9e's JavaScript copy (the composer preview) needs no JS twin of anything.
+ * s9e's JavaScript copy (the composer preview) compiles without a PHP callback:
+ * the preview draws its approximation from the same text in forum/preview.ts.
  *
  * The child tags below are never produced by any syntax. They exist so their
  * templates compile; Render writes them into the XML just before rendering.

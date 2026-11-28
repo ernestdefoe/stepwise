@@ -55,8 +55,6 @@ final class Guide
     public const MAX_TITLE = 200;
     public const MAX_YIELDS = 200;
 
-    public const NOTE_KINDS = ['tip', 'warning', 'note'];
-
     private const DIFFICULTY_WORDS = ['easy' => 1, 'moderate' => 2, 'medium' => 2, 'hard' => 3, 'expert' => 4];
 
     private const SECTIONS = ['before', 'tools', 'materials', 'steps'];

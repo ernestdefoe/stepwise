@@ -1,5 +1,5 @@
 import app from 'flarum/forum/app';
-import extractText from 'flarum/common/utils/extractText';
+import { trans } from '../common/trans';
 import { NODE } from '../common/scribeButton';
 
 export { NODE };
@@ -25,9 +25,7 @@ function titleOf(body: string): string {
   return /^\s*title\s*:\s*(.+)$/im.exec(body)?.[1].trim() ?? '';
 }
 
-function t(key: string, params?: Record<string, string>): string {
-  return extractText(app.translator.trans(`ernestdefoe-stepwise.lib.composer.${key}`, params ?? {}));
-}
+const t = trans('ernestdefoe-stepwise.lib.composer.');
 
 export function openForm(body: string | undefined, onsubmit: (body: string) => void, mode?: 'remix'): void {
   app.modal.show(() => import('./GuideModal'), { body, onsubmit, mode });

@@ -21,7 +21,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $cost_minor
  * @property string|null $yields
  * @property int $step_count
- * @property int $group_count
  * @property int|null $based_on_post_id
  * @property-read Post|null $post
  *

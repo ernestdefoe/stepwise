@@ -1,5 +1,5 @@
 import app from 'flarum/forum/app';
-import extractText from 'flarum/common/utils/extractText';
+import { trans } from '../common/trans';
 import type Post from 'flarum/common/models/Post';
 import { formatMoney } from './money';
 import { addTimer } from './timer';
@@ -17,9 +17,7 @@ import { fingerprint, flush, load, save, type Place } from './progress';
 
 const READY = 'guideReady';
 
-export function t(key: string, params?: Record<string, any>): string {
-  return extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.${key}`, params ?? {}));
-}
+export const t = trans('ernestdefoe-stepwise.forum.card.');
 
 /** One guide on the page and the reader's place in it; the card and reading mode share it. */
 export interface Guide {

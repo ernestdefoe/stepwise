@@ -21,6 +21,10 @@ use Tobyz\JsonApiServer\Context as BaseContext;
  * Where a guide lives and who wrote it come from its post, eager loaded once
  * per page; the reader's own progress is one batched query (ProgressBatch).
  *
+ * The author and tags are flat attributes on purpose, not relationships: a
+ * card is a read-only summary, and including `post` would serialize the whole
+ * post (its rendered content) for every card in the library.
+ *
  * @extends AbstractDatabaseResource<GuideCard>
  */
 class GuideCardResource extends AbstractDatabaseResource

@@ -15,7 +15,6 @@ use Flarum\Database\AbstractModel;
  * @property list<int> $done
  * @property int $step
  * @property string $fingerprint
- * @property Carbon $started_at
  * @property Carbon|null $completed_at
  * @property Carbon $updated_at
  */
@@ -34,7 +33,6 @@ class GuideProgress extends AbstractModel
         'position' => 'integer',
         'step' => 'integer',
         'done' => 'array',
-        'started_at' => 'datetime',
         'completed_at' => 'datetime',
         'updated_at' => 'datetime',
     ];

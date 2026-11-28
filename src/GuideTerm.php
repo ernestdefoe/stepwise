@@ -11,7 +11,6 @@ use Flarum\Database\AbstractModel;
  * @property int $card_id
  * @property string $kind
  * @property string $term
- * @property string|null $label
  */
 class GuideTerm extends AbstractModel
 {

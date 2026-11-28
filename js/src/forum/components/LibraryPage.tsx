@@ -3,9 +3,17 @@ import Page from 'flarum/common/components/Page';
 import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import Link from 'flarum/common/components/Link';
-import extractText from 'flarum/common/utils/extractText';
 import type Mithril from 'mithril';
 import { formatMoney } from '../money';
+import { trans } from '../../common/trans';
+import type { ApiList } from '../../common/api';
+
+/** What the library reads from a tag in the store (flarum/tags' model). */
+interface TagModel {
+  position(): number | null;
+  slug(): string;
+  name(): string;
+}
 
 /**
  * /guides: every guide the reader may see, as cards, with filters (title
@@ -35,9 +43,8 @@ const PAGE = 24;
 const TIMES = [1800, 3600, 7200, 14400];
 const SORTS = ['-postId', 'totalSeconds', 'stepCount'];
 
-function t(key: string, params: Record<string, any> = {}): string {
-  return extractText(app.translator.trans(`ernestdefoe-stepwise.forum.library.${key}`, params));
-}
+const t = trans('ernestdefoe-stepwise.forum.library.');
+const cardText = trans('ernestdefoe-stepwise.forum.card.');
 
 /**
  * A native select in Flarum's own Select markup (wrapper + caret), which sizes and
@@ -64,9 +71,9 @@ export function duration(seconds: number): string {
   for (const [size, unit] of units) {
     const count = Math.floor(rest / size);
     rest %= size;
-    if (count) parts.push(extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.duration.${unit}`, { count })));
+    if (count) parts.push(cardText(`duration.${unit}`, { count }));
   }
-  return parts.slice(0, 2).join(' ') || extractText(app.translator.trans('ernestdefoe-stepwise.forum.card.duration.minutes', { count: 1 }));
+  return parts.slice(0, 2).join(' ') || cardText('duration.minutes', { count: 1 });
 }
 
 /** Core components this page builds on, loaded through the registry: some live in lazy chunks. */
@@ -106,10 +113,10 @@ export default class LibraryPage extends Page {
     app.setTitleCount(0);
   }
 
-  request(params: Record<string, any>): Promise<Card[] & { more?: boolean }> {
-    return app.request<any>({ method: 'GET', url: `${app.forum.attribute('apiUrl')}/guide-cards`, params }).then((res) =>
+  request(params: Record<string, unknown>): Promise<Card[] & { more?: boolean }> {
+    return app.request<ApiList<Card>>({ method: 'GET', url: `${app.forum.attribute('apiUrl')}/guide-cards`, params }).then((res) =>
       Object.assign(
-        res.data.map((item: any) => item.attributes as Card),
+        res.data.map((item) => item.attributes),
         { more: !!res.links?.next }
       )
     );
@@ -188,7 +195,7 @@ export default class LibraryPage extends Page {
           {this.select(
             'difficulty',
             t('any_difficulty'),
-            ['1', '2', '3', '4'].map((n) => [n, extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.level_${n}`))])
+            ['1', '2', '3', '4'].map((n) => [n, cardText(`level_${n}`)])
           )}
           {this.select(
             'time',
@@ -238,7 +245,9 @@ export default class LibraryPage extends Page {
   tagSelect() {
     if (!('flarum-tags' in flarum.extensions)) return null;
 
-    const tags = (app.store.all('tags') as any[]).filter((tag) => tag.position() !== null).sort((a, b) => a.position() - b.position());
+    const tags = (app.store.all('tags') as unknown as TagModel[])
+      .filter((tag) => tag.position() !== null)
+      .sort((a, b) => (a.position() ?? 0) - (b.position() ?? 0));
 
     return tags.length
       ? this.select(
@@ -350,11 +359,7 @@ export default class LibraryPage extends Page {
     return (
       <span className="LibraryPage-facts">
         {card.difficulty ? (
-          <span
-            className="Guide-dots Guide-dots--small"
-            data-level={card.difficulty}
-            title={extractText(app.translator.trans(`ernestdefoe-stepwise.forum.card.level_${card.difficulty}`))}
-          >
+          <span className="Guide-dots Guide-dots--small" data-level={card.difficulty} title={cardText(`level_${card.difficulty}`)}>
             <i />
             <i />
             <i />

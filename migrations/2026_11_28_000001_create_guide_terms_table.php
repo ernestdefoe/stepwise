@@ -13,10 +13,9 @@ use Illuminate\Database\Schema\Blueprint;
  */
 return Migration::createTable('guide_terms', function (Blueprint $table) {
     $table->increments('id');
-    $table->unsignedInteger('card_id');
+    $table->unsignedInteger('card_id')->index();
     $table->string('kind', 10);
     $table->string('term', 120);
-    $table->string('label', 255)->nullable();
 
     $table->index(['kind', 'term']);
     $table->foreign('card_id')->references('id')->on('guide_cards')->cascadeOnDelete();

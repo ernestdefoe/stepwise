@@ -78,7 +78,6 @@ class Indexer
         $card->cost_minor = $guide->cost;
         $card->yields = $guide->yields === '' ? null : mb_substr($guide->yields, 0, 255);
         $card->step_count = $guide->stepCount();
-        $card->group_count = count($guide->groups);
         // A remix of itself is not a remix.
         $card->based_on_post_id = $guide->basedOn !== $postId ? $guide->basedOn : null;
         $card->save();
@@ -88,14 +87,14 @@ class Indexer
 
     /**
      * @param list<string> $photos
-     * @return list<array{card_id: int, kind: string, term: string, label: ?string}>
+     * @return list<array{card_id: int, kind: string, term: string}>
      */
     private function terms(int $cardId, Guide $guide, array $photos): array
     {
         $rows = [];
-        $add = function (string $kind, string $term, ?string $label = null) use ($cardId, &$rows) {
+        $add = function (string $kind, string $term) use ($cardId, &$rows) {
             if ($term !== '') {
-                $rows[$kind.':'.$term] ??= ['card_id' => $cardId, 'kind' => $kind, 'term' => $term, 'label' => $label === null ? null : mb_substr($label, 0, 255)];
+                $rows[$kind.':'.$term] ??= ['card_id' => $cardId, 'kind' => $kind, 'term' => $term];
             }
         };
 
@@ -104,7 +103,7 @@ class Indexer
         }
         foreach ([GuideTerm::TOOL => $guide->tools, GuideTerm::MATERIAL => $guide->materials] as $kind => $items) {
             foreach ($items as $item) {
-                $add($kind, Items::key($item), $item);
+                $add($kind, Items::key($item));
             }
         }
         foreach ($photos as $name) {

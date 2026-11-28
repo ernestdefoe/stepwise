@@ -3,6 +3,7 @@
 namespace ErnestDefoe\Stepwise\Listener;
 
 use ErnestDefoe\Stepwise\Formatter\Blocks;
+use ErnestDefoe\Stepwise\GuideCard;
 use ErnestDefoe\Stepwise\Index\Indexer;
 use Flarum\Post\Event\Posted;
 use Flarum\Post\Event\Revised;
@@ -29,8 +30,10 @@ class IndexGuides
         $post = $event->post;
         $xml = (string) $post->getParsedContentAttribute();
 
-        // No guide before or after the save: no rows to replace, no query at all.
-        if (! Blocks::has($xml) && ($event instanceof Posted || ! Blocks::has($event->oldContent))) {
+        // A new post without a guide has no rows to replace: no query at all. An edit
+        // without one still clears whatever the post had (one indexed exists() query):
+        // `Revised::$oldContent` is the unparsed source, so it can't tell us.
+        if (! Blocks::has($xml) && ($event instanceof Posted || ! GuideCard::query()->where('post_id', $post->id)->exists())) {
             return;
         }
 
