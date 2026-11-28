@@ -31,7 +31,8 @@ class StartedFilter implements FilterInterface
         $query = $state->getQuery();
 
         if ($negate || $actor->isGuest()) {
-            $query->whereRaw('1 = 0');
+            // No reader, no progress: an empty id list matches nothing.
+            $query->whereIn('guide_cards.id', []);
 
             return;
         }

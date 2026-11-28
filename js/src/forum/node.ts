@@ -1,7 +1,6 @@
 import app from 'flarum/forum/app';
 import extractText from 'flarum/common/utils/extractText';
 import { NODE } from '../common/scribeButton';
-import { titleOf } from '../common/source';
 
 export { NODE };
 
@@ -20,6 +19,11 @@ export { NODE };
 
 /** Scribe's element: src/Formatter/ScribeElement.php aliases the same one. */
 export const ELEMENT = 'menu';
+
+/** The title alone, for the editor card. Here rather than in common/source so forum.js does not carry the whole text model. */
+function titleOf(body: string): string {
+  return /^\s*title\s*:\s*(.+)$/im.exec(body)?.[1].trim() ?? '';
+}
 
 function t(key: string, params?: Record<string, string>): string {
   return extractText(app.translator.trans(`ernestdefoe-stepwise.lib.composer.${key}`, params ?? {}));

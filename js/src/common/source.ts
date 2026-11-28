@@ -211,8 +211,3 @@ export function serialize(draft: Draft): string {
 
   return out.join('\n').replace(/^\n+/, '');
 }
-
-/** The title alone, for the editor card: cheap enough to run on every repaint. */
-export function titleOf(body: string): string {
-  return /^\s*title\s*:\s*(.+)$/im.exec(body)?.[1].trim() ?? '';
-}
