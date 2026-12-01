@@ -20,7 +20,7 @@
     "format-check": "prettier --check src",
     "check-typings": "tsc --noEmit --project tsconfig.json",
     "check-typings-coverage": "typescript-coverage-report",
-    "test": "tsc src/common/source.ts --outDir ../.test-build --target es2020 --module es2020 --moduleResolution node && node tests/source.test.mjs"
+    "test": "tsc src/common/source.ts --outDir ../.test-build --target es2020 --module es2020 --moduleResolution node && node tests/source.test.mjs && node tests/levels.test.mjs"
   },
   "prettier": "@flarum/prettier-config"
 }

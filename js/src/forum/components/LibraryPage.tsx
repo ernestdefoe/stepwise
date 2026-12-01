@@ -359,11 +359,14 @@ export default class LibraryPage extends Page {
     return (
       <span className="LibraryPage-facts">
         {card.difficulty ? (
-          <span className="Guide-dots Guide-dots--small" data-level={card.difficulty} title={cardText(`level_${card.difficulty}`)}>
-            <i />
-            <i />
-            <i />
-            <i />
+          <span className="Guide-level" data-level={card.difficulty}>
+            <span className="Guide-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            {cardText(`level_${card.difficulty}`)}
           </span>
         ) : null}
         {card.totalSeconds ? (

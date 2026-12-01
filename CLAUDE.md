@@ -21,6 +21,7 @@
 - Constructor dependencies are REQUIRED (Laravel fills `?Foo $x = null` with null).
 - extend.php uses string literals for setting keys (never the extension's own constants at load time).
 - forum.js loads on every page: card, reading mode, form, preview, remix and the library are lazy chunks with namespaced ids (`webpack.config.js`); `jsDirectory` is declared or they 404.
+- Difficulty colors (`@guide-level-*` in forum.less) are mixed toward the theme's `--text-color`/`--body-bg`; `js/tests/levels.test.mjs` checks 4.5:1 labels and 3:1 dots on default light/dark AND Skylight (its tinted page and softer text failed the first yellow). Never color alone: the dot count and label stay.
 - LESS: escape every `min()`/`max()` as `~'min(...)'` (an unescaped one 500'd every page of the test forum). Colours only from Flarum 2's CSS properties; link rules prefixed `html:not(#x-hi)` to beat theme link colours.
 
 ## Testing

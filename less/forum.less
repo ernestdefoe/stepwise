@@ -109,21 +109,63 @@
   }
 }
 
+/*
+ * Difficulty runs green → yellow → orange → red. Each color is mixed toward
+ * the theme's own --text-color, so it darkens on a light theme and lightens on
+ * a dark one; never the only signal: the filled-dot count and the label stay.
+ * js/tests/levels.test.mjs checks the contrast of these numbers.
+ */
+@guide-level-1: #2f9e44;
+@guide-level-2: #cf9500;
+@guide-level-3: #f76707;
+@guide-level-4: #e03131;
+@guide-level-dot: 70%;
+@guide-level-text: 48%;
+@guide-level-tint: 14%;
+
+.Guide-fact--difficulty,
+.Guide-level {
+  --guide-level: var(--muted-color);
+  --guide-level-dot: ~"color-mix(in srgb, var(--guide-level) @{guide-level-dot}, var(--text-color))";
+
+  &[data-level='1'] {
+    --guide-level: @guide-level-1;
+  }
+  &[data-level='2'] {
+    --guide-level: @guide-level-2;
+  }
+  &[data-level='3'] {
+    --guide-level: @guide-level-3;
+  }
+  &[data-level='4'] {
+    --guide-level: @guide-level-4;
+  }
+
+  // An empty dot is a faint ring of the level's color: --control-bg vanished on the pill and on dark themes.
+  .Guide-dots i {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px ~"color-mix(in srgb, var(--guide-level-dot) 45%, transparent)";
+  }
+}
+
 [data-level='1'] .Guide-dots i:nth-child(-n + 1),
-.Guide-dots[data-level='1'] i:nth-child(-n + 1) {
-  background: var(--primary-color);
-}
 [data-level='2'] .Guide-dots i:nth-child(-n + 2),
-.Guide-dots[data-level='2'] i:nth-child(-n + 2) {
-  background: var(--primary-color);
-}
 [data-level='3'] .Guide-dots i:nth-child(-n + 3),
-.Guide-dots[data-level='3'] i:nth-child(-n + 3) {
-  background: var(--primary-color);
+[data-level='4'] .Guide-dots i:nth-child(-n + 4) {
+  background: var(--guide-level-dot, var(--primary-color));
+  box-shadow: none;
 }
-[data-level='4'] .Guide-dots i:nth-child(-n + 4),
-.Guide-dots[data-level='4'] i:nth-child(-n + 4) {
-  background: var(--primary-color);
+
+// The library's difficulty: dots and a label on a pill tinted by the level.
+.Guide-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px 1px 5px;
+  border-radius: 999px;
+  background: ~"color-mix(in srgb, var(--guide-level) @{guide-level-tint}, var(--body-bg))";
+  color: ~"color-mix(in srgb, var(--guide-level) @{guide-level-text}, var(--text-color))";
+  font-weight: 600;
 }
 
 html:not(#x-hi) .Guide-basedOn a {
