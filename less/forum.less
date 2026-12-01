@@ -935,6 +935,8 @@ html.Guide-readingOpen body {
   position: relative;
   overflow: hidden;
   flex: none;
+  // The file input is invisible: the button shows where the focus is.
+  .add-keyboard-focus-ring(":has(:focus-visible)");
 
   input {
     position: absolute;

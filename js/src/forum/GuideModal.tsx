@@ -96,6 +96,17 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
     return { key: key(), ...emptyStep(), notes: [], images: [] };
   }
 
+  /**
+   * An Add button puts the cursor in the field it added, so the member can type
+   * straight away. The redraw and focus happen inside the click itself: a focus
+   * from a later frame does not open the keyboard on iOS.
+   */
+  add(id: string, insert: () => void) {
+    insert();
+    m.redraw.sync();
+    document.getElementById(id)?.focus();
+  }
+
   content() {
     const tabs: Tab[] = ['overview', 'needs', 'steps'];
 
@@ -233,7 +244,14 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
                 {this.iconButton('fas fa-xmark', t('remove'), () => this.lists[kind].splice(i, 1))}
               </div>
             ))}
-            <Button className="Button" icon="fas fa-plus" onclick={() => this.lists[kind].push({ key: key(), text: '' })}>
+            <Button
+              className="Button"
+              icon="fas fa-plus"
+              onclick={() => {
+                const row = { key: key(), text: '' };
+                this.add(`guide-${kind}-${row.key}`, () => this.lists[kind].push(row));
+              }}
+            >
               {t(`add_${kind}`)}
             </Button>
           </fieldset>
@@ -270,12 +288,26 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
               {this.moveButtons(this.groups, gi, t('group_title'))}
             </div>
             {group.steps.map((step, si) => this.step(group, step, si, ++n))}
-            <Button className="Button" icon="fas fa-plus" onclick={() => group.steps.push(this.newStep())}>
+            <Button
+              className="Button"
+              icon="fas fa-plus"
+              onclick={() => {
+                const step = this.newStep();
+                this.add(`guide-step-${step.key}`, () => group.steps.push(step));
+              }}
+            >
               {t('add_step')}
             </Button>
           </fieldset>
         ))}
-        <Button className="Button" icon="fas fa-layer-group" onclick={() => this.groups.push(this.newGroup())}>
+        <Button
+          className="Button"
+          icon="fas fa-layer-group"
+          onclick={() => {
+            const group = this.newGroup();
+            this.add(`guide-group-${group.key}`, () => this.groups.push(group));
+          }}
+        >
           {t('add_group')}
         </Button>
       </div>
@@ -289,6 +321,7 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
           {n}
         </span>
         <textarea
+          id={`guide-step-${step.key}`}
           className="FormControl"
           rows={2}
           aria-label={t('step', { n })}
@@ -333,17 +366,34 @@ export default class GuideModal extends FormModal<GuideModalAttrs> {
     return (
       <div className="GuideModal-adds">
         {(['tip', 'warning', 'note'] as NoteKind[]).map((kind) => (
-          <Button className="Button Button--text" icon="fas fa-plus" onclick={() => step.notes.push({ key: key(), kind, text: '' })}>
+          <Button
+            className="Button Button--text"
+            icon="fas fa-plus"
+            onclick={() => {
+              const note = { key: key(), kind, text: '' };
+              this.add(`guide-note-${note.key}`, () => step.notes.push(note));
+            }}
+          >
             {t(`note_${kind}`)}
           </Button>
         ))}
-        <Button className="Button Button--text" icon="fas fa-camera" onclick={() => step.images.push({ key: key(), text: '' })}>
+        <Button
+          className="Button Button--text"
+          icon="fas fa-camera"
+          onclick={() => {
+            const image = { key: key(), text: '' };
+            this.add(`guide-image-${image.key}`, () => step.images.push(image));
+          }}
+        >
           {t('step_photo')}
         </Button>
         <Button
           className="Button Button--text"
           icon="far fa-copy"
-          onclick={() => group.steps.splice(index + 1, 0, { ...this.newStep(), text: step.text })}
+          onclick={() => {
+            const copy = { ...this.newStep(), text: step.text };
+            this.add(`guide-step-${copy.key}`, () => group.steps.splice(index + 1, 0, copy));
+          }}
         >
           {t('duplicate')}
         </Button>
