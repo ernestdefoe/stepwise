@@ -948,9 +948,22 @@ html.Guide-readingOpen body {
 }
 
 .GuideModal-moveTo {
-  width: auto;
+  // Flex keeps core's caret (a -30px margin after the select) on the select's line: as an inline box
+  // it wrapped under the select on phones, where core's 16px select text made the select wider.
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
   max-width: 180px;
   font-size: 0.85em;
+
+  .Select-input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .Select-caret {
+    flex: none;
+  }
 }
 
 .GuideModal-photoRow,
