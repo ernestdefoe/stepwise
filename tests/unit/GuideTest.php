@@ -42,7 +42,7 @@ class GuideTest extends TestCase
     public function an_unknown_header_key_stays_hidden_and_a_note_first_is_text(): void
     {
         $this->assertSame('Body.', Guide::parse("title: X\ntype: recipe\n\nBody.")->description);
-        $this->assertSame("Note: this is text.", Guide::parse("Note: this is text.")->description);
+        $this->assertSame('Note: this is text.', Guide::parse('Note: this is text.')->description);
         $this->assertTrue(Guide::parse('just words')->isEmpty());
     }
 
