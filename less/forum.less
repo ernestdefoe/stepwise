@@ -76,10 +76,10 @@
 .Guide-fact {
   padding: 8px 12px;
   min-width: 0;
-  border-right: 1px solid var(--control-bg);
+  border-inline-end: 1px solid var(--control-bg);
 
   &:last-child {
-    border-right: 0;
+    border-inline-end: 0;
   }
 
   dt {
@@ -161,7 +161,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 1px 7px 1px 5px;
+  padding-block: 1px;
+  padding-inline: 5px 7px;
   border-radius: 999px;
   background: ~"color-mix(in srgb, var(--guide-level) @{guide-level-tint}, var(--body-bg))";
   color: ~"color-mix(in srgb, var(--guide-level) @{guide-level-text}, var(--text-color))";
@@ -225,7 +226,7 @@ html:not(#x-hi) .Guide-basedOn a {
 .Guide-tools {
   display: flex;
   gap: 2px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .Guide-reset[hidden] {
@@ -263,13 +264,14 @@ html:not(#x-hi) .Guide-basedOn a {
   background: var(--guide-warn-bg);
   color: var(--guide-warn);
   border-radius: 8px;
-  padding: 8px 12px 8px 34px;
+  padding-block: 8px;
+  padding-inline: 34px 12px;
   position: relative;
 
   &::before {
     content: '!';
     position: absolute;
-    left: 12px;
+    inset-inline-start: 12px;
     top: 8px;
     width: 14px;
     height: 14px;
@@ -604,7 +606,7 @@ html.Guide-readingOpen body {
     }
 
     &.is-newGroup {
-      margin-left: 6px;
+      margin-inline-start: 6px;
     }
   }
 }
@@ -641,7 +643,7 @@ html.Guide-readingOpen body {
   grid-template-columns: 22px minmax(0, 1fr);
   gap: 6px;
   align-items: baseline;
-  text-align: left;
+  text-align: start;
   border: 0;
   background: transparent;
   color: var(--muted-color);
@@ -754,7 +756,7 @@ html.Guide-readingOpen body {
 }
 
 .Guide-readingHint {
-  margin-right: auto;
+  margin-inline-end: auto;
   font-size: 0.85em;
   color: var(--muted-color);
 }
@@ -762,7 +764,7 @@ html.Guide-readingOpen body {
 .Guide-readingNeeds {
   position: absolute;
   top: 58px;
-  right: 12px;
+  inset-inline-end: 12px;
   width: ~'min(320px, calc(100% - 24px))';
   max-height: 60vh;
   overflow-y: auto;
@@ -781,7 +783,7 @@ html.Guide-readingOpen body {
 
   ul {
     margin: 0;
-    padding-left: 18px;
+    padding-inline-start: 18px;
   }
 
   li.is-got {
@@ -1009,7 +1011,7 @@ html.Guide-readingOpen body {
 }
 
 .GuideModal-summary {
-  margin-right: auto;
+  margin-inline-end: auto;
   color: var(--muted-color);
   font-size: 0.9em;
 }
@@ -1238,7 +1240,7 @@ html:not(#x-hi) .LibraryPage-card {
   }
 
   .Guide-fact:nth-child(2n) {
-    border-right: 0;
+    border-inline-end: 0;
   }
 
   .Guide-fact:nth-child(-n + 2) {
